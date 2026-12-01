@@ -1,0 +1,48 @@
+﻿@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<section class="p-5 mb-4 rounded-4 hero">
+    <div class="col-lg-8">
+        <h1 class="display-5 fw-bold">Evcil dostunuzun sağlığı bizimle güvende</h1>
+        <p class="lead">
+            Uzman veteriner hekimlerimizden kolayca randevu alın, aşı takvimini ve muayene
+            geçmişini tek yerden takip edin.
+        </p>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-klinik btn-lg me-2">Hemen Üye Ol</a>
+            <a asp-controller="Hesap" asp-action="Giris" class="btn btn-outline-dark btn-lg">Giriş Yap</a>
+        }
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="fs-2">📅</div>
+                <h2 class="h5">Online Randevu</h2>
+                <p class="text-muted mb-0">Hizmeti ve hekimi seçin, uygun saatlerden birine randevunuzu oluşturun.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="fs-2">💉</div>
+                <h2 class="h5">Aşı Takibi</h2>
+                <p class="text-muted mb-0">Geçmiş ve yaklaşan aşıları görün, bir sonraki dozu kaçırmayın.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="fs-2">🤖</div>
+                <h2 class="h5">Yapay Zekâ Asistanı</h2>
+                <p class="text-muted mb-0">“Pamuk’un bir sonraki aşısı ne zaman?” diye asistanınıza sorun, cevap doğrudan buradan gelsin.</p>
+            </div>
+        </div>
+    </div>
+</div>

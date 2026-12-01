@@ -1,0 +1,67 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}
+/* --- PatiKlinik teması --- */
+:root {
+  --klinik-ana: #1f7a6d;
+  --klinik-koyu: #155e54;
+  --klinik-acik: #e8f5f2;
+}
+
+body {
+  margin-bottom: 0;
+  background-color: #f7faf9;
+}
+
+.bg-klinik {
+  background-color: var(--klinik-ana) !important;
+}
+
+.btn-klinik {
+  background-color: var(--klinik-ana);
+  border-color: var(--klinik-ana);
+  color: #fff;
+}
+
+.btn-klinik:hover {
+  background-color: var(--klinik-koyu);
+  border-color: var(--klinik-koyu);
+  color: #fff;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--klinik-acik) 0%, #ffffff 100%);
+  border: 1px solid #d6ebe6;
+}
+
+.admin-kart {
+  border-left: 4px solid var(--klinik-ana);
+}

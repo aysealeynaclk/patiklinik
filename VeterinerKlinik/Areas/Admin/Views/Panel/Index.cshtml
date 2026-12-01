@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Admin Paneli";
+}
+
+<h1 class="h3 mb-4">Admin Paneli</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card admin-kart shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Kayıtlı üye</div>
+                <div class="fs-3 fw-semibold">@ViewBag.UyeSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card admin-kart shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Veteriner hekim</div>
+                <div class="fs-3 fw-semibold">@ViewBag.VeterinerSayisi</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    Hizmet, veteriner, evcil hayvan, aşı ve randevu yönetimi sayfaları sonraki adımlarda bu panele eklenecek.
+</div>

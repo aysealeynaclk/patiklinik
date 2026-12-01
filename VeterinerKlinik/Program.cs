@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinik.Data;
+using VeterinerKlinik.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// --- Veritabanı (SQLite, EF Core) ---
+var baglanti = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection bağlantı dizesi bulunamadı.");
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(baglanti));
+
+// --- Kimlik (ASP.NET Core Identity) ---
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
+    {
+        // Ödevde admin şifresi "sau" olarak istendiği için şifre kuralları gevşetildi.
+        o.Password.RequiredLength = 3;
+        o.Password.RequireDigit = false;
+        o.Password.RequireLowercase = false;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireNonAlphanumeric = false;
+        o.User.RequireUniqueEmail = true;
+        o.SignIn.RequireConfirmedAccount = false;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<TurkceIdentityHatalari>();
+
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.LoginPath = "/Hesap/Giris";
+    o.LogoutPath = "/Hesap/Cikis";
+    o.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
+
+builder.Services.AddControllersWithViews();
+
+var app = builder.Build();
+
+await SeedData.CalistirAsync(app.Services);
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets();
+
+// Admin paneli "Areas/Admin" altında: /Admin/Panel
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}");
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.Run();
