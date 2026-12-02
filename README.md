@@ -26,6 +26,28 @@ ASP.NET Core MVC (.NET 10) ile geliştirilen bu uygulama bir veteriner kliniğin
 - ModelContextProtocol.AspNetCore (MCP C# SDK)
 - Bootstrap 5, HTML5, CSS3, JavaScript, jQuery
 
+## Çalıştırma
+
+Gereksinim: .NET 10 SDK. Veritabanı (SQLite, `veteriner.db`) ilk açılışta migration'larla otomatik oluşturulur; roller ve admin hesabı da otomatik eklenir.
+
+```bash
+dotnet tool restore
+dotnet run --project VeterinerKlinik --urls http://localhost:5080
+```
+
+Ardından tarayıcıda `http://localhost:5080` adresine gidin.
+
+| Rol | E-posta | Şifre |
+|---|---|---|
+| Admin | b231210303@sakarya.edu.tr | sau |
+
+> **Not:** Windows'ta *Akıllı Uygulama Denetimi* açıksa derlenen DLL engellenir. Bu durumda proje WSL (Ubuntu) içinde Linux .NET SDK ile çalıştırılır. `Directory.Build.props`, Linux derleme çıktılarını `obj/linux` ve `bin/linux` klasörlerine ayırır:
+>
+> ```bash
+> cd /mnt/c/Users/<kullanici>/Documents/Projelerim/veteriner_klinik_b231210303
+> ASPNETCORE_ENVIRONMENT=Development dotnet run --project VeterinerKlinik --urls http://localhost:5080
+> ```
+
 ## Rapor
 
 _(Proje ilerledikçe ER diyagramı, ekran görüntüleri, REST API uçları ve MCP araçları bu bölüme eklenecektir.)_

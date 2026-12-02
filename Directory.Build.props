@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    Windows'ta Akıllı Uygulama Denetimi derlenen DLL'leri engellediği için proje WSL (Linux)
+    içinde de derlenip çalıştırılıyor. Windows ve Linux derlemelerinin birbirinin obj/bin
+    dosyalarını bozmaması için Linux'ta çıktılar ayrı klasörlere yazılır.
+  -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/linux/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildProjectDirectory)/bin/linux/</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Her iki işletim sisteminde de obj/ ve bin/ altındaki üretilmiş dosyalar derlemeye katılmasın. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
