@@ -50,4 +50,104 @@ Ardından tarayıcıda `http://localhost:5080` adresine gidin.
 
 ## Rapor
 
-_(Proje ilerledikçe ER diyagramı, ekran görüntüleri, REST API uçları ve MCP araçları bu bölüme eklenecektir.)_
+### Veritabanı Modeli (ER Diyagramı)
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o| Veteriner : "hesabı"
+    ApplicationUser ||--o{ EvcilHayvan : "sahibi"
+    Veteriner }o--o{ UzmanlikAlani : "VeterinerUzmanliklari"
+    Veteriner }o--o{ Hizmet : "VeterinerHizmetleri"
+    Veteriner ||--o{ VeterinerMusaitlik : "müsaitlik"
+    EvcilHayvan ||--o{ AsiKaydi : "aşıları"
+    EvcilHayvan ||--o{ Randevu : "randevuları"
+    Veteriner ||--o{ Randevu : "randevuları"
+    Hizmet ||--o{ Randevu : "randevuları"
+    Randevu ||--o| MuayeneNotu : "muayene notu"
+
+    ApplicationUser {
+        string Id PK
+        string Email
+        string Ad
+        string Soyad
+    }
+    Klinik {
+        int Id PK
+        string Ad
+        TimeOnly AcilisSaati
+        TimeOnly KapanisSaati
+    }
+    Hizmet {
+        int Id PK
+        string Ad
+        int SureDakika
+        decimal Ucret
+        bool Aktif
+    }
+    UzmanlikAlani {
+        int Id PK
+        string Ad
+    }
+    Veteriner {
+        int Id PK
+        string KullaniciId FK
+        string Unvan
+        bool Aktif
+    }
+    VeterinerMusaitlik {
+        int Id PK
+        int VeterinerId FK
+        DayOfWeek Gun
+        TimeOnly BaslangicSaati
+        TimeOnly BitisSaati
+    }
+    EvcilHayvan {
+        int Id PK
+        string SahipId FK
+        string Ad
+        HayvanTuru Tur
+        string Irk
+        DateOnly DogumTarihi
+        decimal Kilo
+    }
+    AsiKaydi {
+        int Id PK
+        int EvcilHayvanId FK
+        string AsiAdi
+        DateOnly YapilmaTarihi
+        DateOnly SonrakiDozTarihi
+    }
+    Randevu {
+        int Id PK
+        int EvcilHayvanId FK
+        int VeterinerId FK
+        int HizmetId FK
+        DateTime BaslangicZamani
+        DateTime BitisZamani
+        int SureDakika
+        decimal Ucret
+        RandevuDurumu Durum
+    }
+    MuayeneNotu {
+        int Id PK
+        int RandevuId FK
+        string Bulgular
+        string Tedavi
+    }
+```
+
+**Tasarım kararları:**
+
+- **Tek klinik:** `Klinik` tablosunda tek kayıt bulunur ve kliniğin çalışma saatlerini tutar.
+- **Veteriner ve kullanıcı:** Her veteriner bir kullanıcı hesabına (`Veteriner` rolü) bağlıdır. Böylece hekimler giriş yapıp kendi randevularını yönetebilir.
+- **Randevu kopyaları:** Randevu oluşturulurken hizmetin süresi ve ücreti randevuya kopyalanır. Hizmet fiyatı sonradan değişse de geçmiş randevular ve ciro raporu doğru kalır.
+- **Çakışma aralığı:** `BitisZamani = BaslangicZamani + SureDakika`. Çakışma kontrolü bu aralık üzerinden yapılır.
+- **Silme kuralları:** Randevusu olan hayvan, hekim veya hizmet silinemez (`Restrict`). Hayvan silinirse aşı kayıtları da silinir (`Cascade`).
+- **Para ve kilo alanları:** SQLite `decimal` üzerinde SQL tarafında `SUM`/`ORDER BY` yapamadığı için bu alanlar veritabanında `double` olarak saklanır.
+
+_(Ekran görüntüleri, REST API uçları ve MCP araçları proje ilerledikçe bu bölüme eklenecektir.)_
+
+| Örnek hesap | E-posta | Şifre |
+|---|---|---|
+| Veteriner | elif.yilmaz@patiklinik.test | vet123 |
+| Üye (Pamuk ve Karabaş'ın sahibi) | ornek.uye@patiklinik.test | uye123 |
