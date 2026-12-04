@@ -151,3 +151,4 @@ _(Ekran görüntüleri, REST API uçları ve MCP araçları proje ilerledikçe b
 |---|---|---|
 | Veteriner | elif.yilmaz@patiklinik.test | vet123 |
 | Üye (Pamuk ve Karabaş'ın sahibi) | ornek.uye@patiklinik.test | uye123 |
+  
