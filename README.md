@@ -145,6 +145,27 @@ erDiagram
 - **Silme kuralları:** Randevusu olan hayvan, hekim veya hizmet silinemez (`Restrict`). Hayvan silinirse aşı kayıtları da silinir (`Cascade`).
 - **Para ve kilo alanları:** SQLite `decimal` üzerinde SQL tarafında `SUM`/`ORDER BY` yapamadığı için bu alanlar veritabanında `double` olarak saklanır.
 
+### Servis Katmanı ve İş Kuralları
+
+İş kuralları `VeterinerKlinik/Services` klasöründe tek bir yerde yazılmıştır. MVC sayfaları, REST API ve MCP araçları bu servisleri ortak kullanır:
+
+- **`RandevuServisi`**
+  - Uygun saatleri hesaplar. Hekim müsaitliği, klinik saatleri, mevcut randevular ve hizmet süresi hesaba katılır; boş saatler 15'er dakikalık aralıklarla önerilir.
+  - Çakışma kontrolü yapar ve çakışma varsa nedenini açıklar.
+  - Randevuyu "Bekliyor" durumunda oluşturur.
+  - Onay, red, iptal ve muayene notu işlemlerini yürütür.
+- **`EvcilHayvanServisi`**
+  - Hayvan ve aşı kayıtlarının CRUD işlemlerini yapar.
+  - Aşı takvimini çıkarır: geçmiş, yaklaşan (60 gün içinde) ve gecikmiş dozlar.
+  - Hayvanı adıyla arayabilir (MCP aracı için).
+- **Yetkilendirme:** `GorunurRandevular` ve `GorunurHayvanlar` sorguları kimin neyi görebileceğini belirler. Admin her şeyi görür, veteriner yalnızca kendi randevularını, üye yalnızca kendi hayvanlarını görür. Yetkisiz bir id istendiğinde "bulunamadı" döner.
+
+Bu kurallar `tests/VeterinerKlinik.Tests` içindeki 18 birim testiyle doğrulanır. Testler bellekte çalışan SQLite ve sabitlenmiş bir saat kullanır:
+
+```bash
+dotnet test tests/VeterinerKlinik.Tests
+```
+
 _(Ekran görüntüleri, REST API uçları ve MCP araçları proje ilerledikçe bu bölüme eklenecektir.)_
 
 | Örnek hesap | E-posta | Şifre |
