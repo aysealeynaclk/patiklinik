@@ -487,3 +487,6 @@ $RECYCLE.BIN/
 *.db-wal
 appsettings.Development.json
 
+
+# Kullanıcıların yüklediği evcil hayvan fotoğrafları
+VeterinerKlinik/wwwroot/uploads/

@@ -1,0 +1,91 @@
+@model List<EvcilHayvan>
+@inject KlinikSaati Saat
+@{
+    var uye = User.IsInRole(VeterinerKlinik.Data.Roller.Uye);
+    var admin = User.IsInRole(VeterinerKlinik.Data.Roller.Admin);
+    ViewData["Title"] = uye ? "Hayvanlarım" : "Evcil Hayvanlar";
+    var bugun = Saat.Bugun;
+}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (uye || admin)
+    {
+        <a asp-action="Create" class="btn btn-klinik">+ Evcil Hayvan Ekle</a>
+    }
+</div>
+
+@if (!uye)
+{
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-sm-8 col-md-6">
+            <input name="arama" value="@ViewBag.Arama" class="form-control" placeholder="Hayvan adı, ırk veya sahip adı ile ara" />
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Ara</button></div>
+    </form>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">
+        @if (uye)
+        {
+            <text>Henüz kayıtlı evcil hayvanınız yok. Randevu alabilmek için önce hayvanınızı ekleyin.</text>
+        }
+        else
+        {
+            <text>Gösterilecek evcil hayvan bulunamadı.</text>
+        }
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+        @foreach (var h in Model)
+        {
+            var geciken = h.AsiKayitlari.Count(a => a.SonrakiDozTarihi < bugun);
+            var yaklasan = h.AsiKayitlari.Count(a => a.SonrakiDozTarihi >= bugun && a.SonrakiDozTarihi <= bugun.AddDays(EvcilHayvanServisi.YaklasanGunSayisi));
+            <div class="col">
+                <div class="card h-100 shadow-sm hayvan-kart">
+                    <div class="d-flex gap-3 p-3">
+                        @if (string.IsNullOrEmpty(h.FotografYolu))
+                        {
+                            <div class="hayvan-foto-yer rounded">🐾</div>
+                        }
+                        else
+                        {
+                            <img src="@h.FotografYolu" alt="@h.Ad" class="hayvan-foto-kucuk rounded" />
+                        }
+                        <div class="flex-grow-1">
+                            <h2 class="h5 mb-1">@h.Ad</h2>
+                            <div class="text-muted small">
+                                @h.Tur.GorunenAd()@(string.IsNullOrEmpty(h.Irk) ? "" : " · " + h.Irk)
+                                · @Yardimcilar.YasMetni(h.DogumTarihi, bugun)
+                            </div>
+                            @if (!uye && h.Sahip is not null)
+                            {
+                                <div class="small">Sahibi: @h.Sahip.AdSoyad</div>
+                            }
+                            <div class="mt-2">
+                                @if (geciken > 0)
+                                {
+                                    <span class="badge text-bg-danger">@geciken geciken aşı</span>
+                                }
+                                @if (yaklasan > 0)
+                                {
+                                    <span class="badge text-bg-warning">@yaklasan yaklaşan aşı</span>
+                                }
+                                @if (geciken == 0 && yaklasan == 0)
+                                {
+                                    <span class="badge text-bg-light border">Bekleyen aşı yok</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0 pt-0 pb-3 px-3">
+                        <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary stretched-link">Detay ve aşı kartı</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

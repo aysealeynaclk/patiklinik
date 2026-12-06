@@ -105,7 +105,7 @@ public class EvcilHayvanServisi(ApplicationDbContext db, KlinikSaati saat)
 
     public async Task<Sonuc> AsiGuncelleAsync(KullaniciBaglami k, int asiId, AsiKaydi yeni)
     {
-        var asi = await GorunurAsiAsync(k, asiId);
+        var asi = await AsiGetirAsync(k, asiId);
         if (asi is null) return Sonuc.Bulunamadi("Aşı kaydı bulunamadı.");
 
         var hata = AsiDogrula(yeni, asi.EvcilHayvan!);
@@ -121,7 +121,7 @@ public class EvcilHayvanServisi(ApplicationDbContext db, KlinikSaati saat)
 
     public async Task<Sonuc> AsiSilAsync(KullaniciBaglami k, int asiId)
     {
-        var asi = await GorunurAsiAsync(k, asiId);
+        var asi = await AsiGetirAsync(k, asiId);
         if (asi is null) return Sonuc.Bulunamadi("Aşı kaydı bulunamadı.");
         db.AsiKayitlari.Remove(asi);
         await db.SaveChangesAsync();
@@ -189,7 +189,8 @@ public class EvcilHayvanServisi(ApplicationDbContext db, KlinikSaati saat)
     private Task<EvcilHayvan?> DuzenlenebilirHayvanAsync(KullaniciBaglami k, int id) =>
         db.EvcilHayvanlar.FirstOrDefaultAsync(h => h.Id == id && (k.AdminMi || h.SahipId == k.Id));
 
-    private async Task<AsiKaydi?> GorunurAsiAsync(KullaniciBaglami k, int asiId)
+    /// <summary>Kullanıcının görebildiği bir hayvana ait aşı kaydını döner (yoksa null → 404).</summary>
+    public async Task<AsiKaydi?> AsiGetirAsync(KullaniciBaglami k, int asiId)
     {
         var gorunurIdler = GorunurHayvanlar(k).Select(h => h.Id);
         return await db.AsiKayitlari.Include(a => a.EvcilHayvan)

@@ -1,0 +1,63 @@
+@model EvcilHayvanFormModeli
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+@if (Model.Id == 0 && Model.Uyeler.Count > 0)
+{
+    @* Sadece admin görür: kaydın hangi üyeye açılacağı *@
+    <div class="mb-3">
+        <label asp-for="SahipId" class="form-label"></label>
+        <select asp-for="SahipId" asp-items="Model.Uyeler" class="form-select" data-val="true" data-val-required="Hayvanın sahibi olacak üyeyi seçiniz.">
+            <option value="">— Üye seçiniz —</option>
+        </select>
+        <span asp-validation-for="SahipId" class="text-danger small"></span>
+    </div>
+}
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        <select asp-for="Tur" asp-items="Html.GetEnumSelectList<HayvanTuru>()" class="form-select">
+            <option value="">— Seçiniz —</option>
+        </select>
+        <span asp-validation-for="Tur" class="text-danger small"></span>
+    </div>
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Irk" class="form-label"></label>
+        <input asp-for="Irk" class="form-control" placeholder="Örn. Tekir, Golden Retriever" />
+        <span asp-validation-for="Irk" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Cinsiyet" class="form-label"></label>
+        <select asp-for="Cinsiyet" asp-items="Html.GetEnumSelectList<Cinsiyet>()" class="form-select">
+            <option value="">— Belirtilmedi —</option>
+        </select>
+    </div>
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        <input asp-for="DogumTarihi" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <div class="form-text">Tam bilinmiyorsa yaklaşık bir tarih girebilirsiniz.</div>
+        <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" inputmode="decimal" placeholder="Örn. 4,2" />
+        <span asp-validation-for="Kilo" class="text-danger small"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Fotograf" class="form-label"></label>
+    @if (!string.IsNullOrEmpty(Model.MevcutFotografYolu))
+    {
+        <div class="mb-2"><img src="@Model.MevcutFotografYolu" alt="Mevcut fotoğraf" class="hayvan-foto-kucuk rounded" /></div>
+    }
+    <input asp-for="Fotograf" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    <div class="form-text">JPG, PNG veya WEBP; en fazla 2 MB.@(string.IsNullOrEmpty(Model.MevcutFotografYolu) ? "" : " Yeni dosya seçmezseniz mevcut fotoğraf korunur.")</div>
+    <span asp-validation-for="Fotograf" class="text-danger small"></span>
+</div>

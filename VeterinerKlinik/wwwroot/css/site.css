@@ -82,3 +82,17 @@ body {
 .admin-menu .nav-link.active {
   color: #fff;
 }
+
+/* Evcil hayvan kartları ve fotoğrafları */
+.hayvan-foto-kucuk { width: 72px; height: 72px; object-fit: cover; }
+.hayvan-foto-yer {
+  width: 72px; height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; background: var(--klinik-acik);
+}
+.hayvan-foto-buyuk { height: 220px; object-fit: cover; }
+.hayvan-foto-buyuk-yer {
+  height: 160px; display: flex; align-items: center; justify-content: center;
+  font-size: 4rem; background: var(--klinik-acik);
+}
+.hayvan-kart { transition: box-shadow .15s ease-in-out; }
+.hayvan-kart:hover { box-shadow: 0 .5rem 1rem rgba(0,0,0,.12) !important; }

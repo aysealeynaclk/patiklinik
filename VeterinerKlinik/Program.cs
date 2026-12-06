@@ -39,6 +39,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<KlinikSaati>();
 builder.Services.AddScoped<RandevuServisi>();
 builder.Services.AddScoped<EvcilHayvanServisi>();
+builder.Services.AddSingleton<FotografServisi>();
 
 builder.Services.AddControllersWithViews();
 
@@ -63,6 +64,10 @@ app.UseRequestLocalization(new Microsoft.AspNetCore.Builder.RequestLocalizationO
     SupportedCultures = [turkce],
     SupportedUICultures = [turkce]
 });
+
+// Çalışma anında yüklenen evcil hayvan fotoğrafları (wwwroot/uploads) için;
+// MapStaticAssets yalnızca derleme anında bilinen dosyaları sunar.
+app.UseStaticFiles();
 
 app.UseRouting();
 
