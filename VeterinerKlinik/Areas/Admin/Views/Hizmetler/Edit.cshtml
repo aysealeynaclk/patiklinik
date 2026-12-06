@@ -1,0 +1,27 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmeti Düzenle";
+}
+<partial name="_AdminMenu" />
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-4">Hizmeti Düzenle</h1>
+                <form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+                    <partial name="_Form" model="Model" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-klinik">Güncelle</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

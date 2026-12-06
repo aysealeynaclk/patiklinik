@@ -1,0 +1,89 @@
+@model Veteriner
+@{
+    ViewData["Title"] = Model.Kullanici?.AdSoyad;
+    var form = (MusaitlikFormModeli)ViewBag.MusaitlikFormu;
+    var gunler = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Gunler;
+    var siraliMusaitlik = Model.Musaitlikler.OrderBy(m => ((int)m.Gun + 6) % 7).ThenBy(m => m.BaslangicSaati).ToList();
+}
+<partial name="_AdminMenu" />
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h1 class="h4">@Model.Unvan @Model.Kullanici?.AdSoyad</h1>
+                    @if (Model.Aktif) { <span class="badge text-bg-success">Aktif</span> }
+                    else { <span class="badge text-bg-secondary">Pasif</span> }
+                </div>
+                <p class="text-muted small mb-3">@Model.Kullanici?.Email · @Model.Kullanici?.PhoneNumber</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Biyografi)) { <p>@Model.Biyografi</p> }
+
+                <h2 class="h6 mt-3">Uzmanlık alanları</h2>
+                <div class="mb-3">
+                    @foreach (var u in Model.UzmanlikAlanlari) { <span class="badge text-bg-light border me-1">@u.Ad</span> }
+                    @if (Model.UzmanlikAlanlari.Count == 0) { <span class="text-muted small">Tanımlı değil</span> }
+                </div>
+                <h2 class="h6">Verebildiği hizmetler</h2>
+                <ul class="small mb-3">
+                    @foreach (var h in Model.Hizmetler.OrderBy(h => h.Ad)) { <li>@h.Ad (@h.SureDakika dk)</li> }
+                </ul>
+                <p class="small text-muted mb-0">Yaklaşan aktif randevu: <strong>@ViewBag.YaklasanRandevuSayisi</strong></p>
+            </div>
+            <div class="card-footer bg-white d-flex gap-2">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary ms-auto">Listeye dön</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Haftalık müsaitlik saatleri</h2>
+                <p class="text-muted small">Hayvan sahipleri yalnızca bu aralıklara randevu alabilir.</p>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Gün</th><th>Saat</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var m in siraliMusaitlik)
+                        {
+                            <tr>
+                                <td>@RandevuServisi.GunAdi(m.Gun)</td>
+                                <td>@m.BaslangicSaati.ToString("HH:mm") – @m.BitisSaati.ToString("HH:mm")</td>
+                                <td class="text-end">
+                                    <form asp-action="MusaitlikSil" asp-route-id="@m.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0">Kaldır</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (siraliMusaitlik.Count == 0)
+                        {
+                            <tr><td colspan="3" class="text-danger">Müsaitlik tanımlanmamış; bu hekime randevu alınamaz.</td></tr>
+                        }
+                    </tbody>
+                </table>
+
+                <form asp-action="MusaitlikEkle" method="post" class="row g-2 align-items-end">
+                    <input type="hidden" name="VeterinerId" value="@Model.Id" />
+                    <div class="col-sm-4">
+                        <label class="form-label small mb-1" for="Gun">Gün</label>
+                        <select name="Gun" id="Gun" class="form-select" asp-items="gunler"></select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label small mb-1" for="BaslangicSaati">Başlangıç</label>
+                        <input type="time" name="BaslangicSaati" id="BaslangicSaati" class="form-control" value="@form.BaslangicSaati?.ToString("HH:mm")" step="900" required />
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label small mb-1" for="BitisSaati">Bitiş</label>
+                        <input type="time" name="BitisSaati" id="BitisSaati" class="form-control" value="@form.BitisSaati?.ToString("HH:mm")" step="900" required />
+                    </div>
+                    <div class="col-sm-2 d-grid">
+                        <button type="submit" class="btn btn-klinik">Ekle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,82 @@
+@model VeterinerFormModeli
+@{
+    bool yeni = Model.Id == 0;
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<input type="hidden" asp-for="Id" />
+
+<h2 class="h6 text-muted text-uppercase mb-3">Hesap bilgileri</h2>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Soyad" class="form-label"></label>
+        <input asp-for="Soyad" class="form-control" />
+        <span asp-validation-for="Soyad" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Telefon" class="form-label"></label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <input asp-for="Sifre" class="form-control" autocomplete="new-password"
+               placeholder="@(yeni ? "" : "Değiştirmek istemiyorsanız boş bırakın")" />
+        <span asp-validation-for="Sifre" class="text-danger small"></span>
+    </div>
+</div>
+
+<h2 class="h6 text-muted text-uppercase mt-2 mb-3">Hekim bilgileri</h2>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Unvan" class="form-label"></label>
+        <input asp-for="Unvan" class="form-control" />
+        <span asp-validation-for="Unvan" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3 d-flex align-items-end">
+        <div class="form-check">
+            <input asp-for="Aktif" class="form-check-input" />
+            <label asp-for="Aktif" class="form-check-label">Aktif (randevu alabilir)</label>
+        </div>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Biyografi" class="form-label"></label>
+    <textarea asp-for="Biyografi" class="form-control" rows="2"></textarea>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Uzmanlık Alanları</label>
+        <div class="border rounded p-2 secim-kutusu">
+            @foreach (var s in Model.TumUzmanliklar)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="UzmanlikIdleri" value="@s.Value" id="uzm-@s.Value" checked="@s.Selected" />
+                    <label class="form-check-label" for="uzm-@s.Value">@s.Text</label>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Verebildiği Hizmetler</label>
+        <div class="border rounded p-2 secim-kutusu">
+            @foreach (var s in Model.TumHizmetler)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="HizmetIdleri" value="@s.Value" id="hiz-@s.Value" checked="@s.Selected" />
+                    <label class="form-check-label" for="hiz-@s.Value">@s.Text</label>
+                </div>
+            }
+        </div>
+    </div>
+</div>

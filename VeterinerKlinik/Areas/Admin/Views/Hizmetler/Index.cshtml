@@ -1,0 +1,54 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+<partial name="_AdminMenu" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hizmetler</h1>
+    <a asp-action="Create" class="btn btn-klinik">+ Yeni Hizmet</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Hizmet</th>
+                    <th class="text-end">Süre</th>
+                    <th class="text-end">Ücret</th>
+                    <th class="text-center">Hekim</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr class="@(h.Aktif ? "" : "text-muted")">
+                        <td>
+                            <div class="fw-semibold">@h.Ad</div>
+                            <div class="small text-muted">@h.Aciklama</div>
+                        </td>
+                        <td class="text-end text-nowrap">@h.SureDakika dk</td>
+                        <td class="text-end text-nowrap">@h.Ucret.ToString("N2") ₺</td>
+                        <td class="text-center">@h.Veterinerler.Count</td>
+                        <td>
+                            @if (h.Aktif) { <span class="badge text-bg-success">Aktif</span> }
+                            else { <span class="badge text-bg-secondary">Pasif</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Henüz hizmet eklenmemiş.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

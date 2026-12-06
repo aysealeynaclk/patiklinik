@@ -1,0 +1,33 @@
+@model Hizmet
+@{
+    ViewData["Title"] = Model.Ad;
+}
+<partial name="_AdminMenu" />
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <h1 class="h4 mb-0">@Model.Ad</h1>
+            @if (Model.Aktif) { <span class="badge text-bg-success">Aktif</span> }
+            else { <span class="badge text-bg-secondary">Pasif</span> }
+        </div>
+        <p class="text-muted">@Model.Aciklama</p>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Süre</dt><dd class="col-sm-9">@Model.SureDakika dakika</dd>
+            <dt class="col-sm-3">Ücret</dt><dd class="col-sm-9">@Model.Ucret.ToString("N2") ₺</dd>
+            <dt class="col-sm-3">Randevu sayısı</dt><dd class="col-sm-9">@ViewBag.RandevuSayisi</dd>
+            <dt class="col-sm-3">Veren hekimler</dt>
+            <dd class="col-sm-9">
+                @if (Model.Veterinerler.Count == 0) { <span class="text-muted">Bu hizmeti veren hekim yok.</span> }
+                @foreach (var v in Model.Veterinerler)
+                {
+                    <span class="badge text-bg-light border me-1">@v.Unvan @v.Kullanici?.AdSoyad</span>
+                }
+            </dd>
+        </dl>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
+    </div>
+</div>

@@ -1,2 +1,19 @@
 ﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    // jQuery Validation ondalık ayırıcı olarak sadece nokta kabul eder.
+    // Türkçe kullanıcılar "750,50" yazdığı için virgülü de kabul edecek şekilde genişletiyoruz.
+    (function ($) {
+        function sayiyaCevir(deger) {
+            var s = String(deger);
+            return parseFloat(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s);
+        }
+        $.validator.methods.number = function (deger, eleman) {
+            return this.optional(eleman) || /^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+([.,]\d+)?$/.test(deger);
+        };
+        $.validator.methods.range = function (deger, eleman, sinir) {
+            var sayi = sayiyaCevir(deger);
+            return this.optional(eleman) || (sayi >= sinir[0] && sayi <= sinir[1]);
+        };
+    })(jQuery);
+</script>

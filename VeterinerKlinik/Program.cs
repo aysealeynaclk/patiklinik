@@ -53,6 +53,17 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Türkçe kültür: tarih/para biçimi (06.12.2026, 750,00) ve formlardaki "750,50" gibi
+// virgüllü ondalık değerlerin doğru okunması için.
+var turkce = new System.Globalization.CultureInfo("tr-TR");
+app.UseRequestLocalization(new Microsoft.AspNetCore.Builder.RequestLocalizationOptions
+{
+    DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(turkce),
+    SupportedCultures = [turkce],
+    SupportedUICultures = [turkce]
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

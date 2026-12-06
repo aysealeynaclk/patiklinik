@@ -65,3 +65,20 @@ body {
 .admin-kart {
   border-left: 4px solid var(--klinik-ana);
 }
+
+.secim-kutusu {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.admin-menu .nav-link.active {
+  background-color: var(--klinik-ana);
+}
+
+.admin-menu .nav-link {
+  color: var(--klinik-koyu);
+}
+
+.admin-menu .nav-link.active {
+  color: #fff;
+}

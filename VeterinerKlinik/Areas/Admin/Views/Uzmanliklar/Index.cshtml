@@ -1,0 +1,52 @@
+@model UzmanlikAlani
+@{
+    ViewData["Title"] = "Uzmanlık Alanları";
+    var liste = (List<UzmanlikAlani>)ViewBag.Liste;
+}
+<partial name="_AdminMenu" />
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">Uzmanlık Alanları</h1>
+        <div class="card shadow-sm">
+            <ul class="list-group list-group-flush">
+                @foreach (var u in liste)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@u.Ad <span class="badge text-bg-light border ms-1">@u.Veterinerler.Count hekim</span></span>
+                        <span class="text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Bu uzmanlık alanı silinsin mi? Hekimlerden de kaldırılacak.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </span>
+                    </li>
+                }
+                @if (liste.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Henüz uzmanlık alanı yok.</li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Yeni uzmanlık alanı</h2>
+                <form asp-action="Create" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label"></label>
+                        <input asp-for="Ad" class="form-control" placeholder="ör. Kardiyoloji" />
+                        <span asp-validation-for="Ad" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-klinik">Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

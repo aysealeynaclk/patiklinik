@@ -1,0 +1,11 @@
+@{
+    var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Sinif(string c) => c == aktif ? "nav-link active" : "nav-link";
+}
+<ul class="nav nav-pills mb-4 flex-wrap gap-1 admin-menu">
+    <li class="nav-item"><a class="@Sinif("Panel")" asp-area="Admin" asp-controller="Panel" asp-action="Index">Genel Bakış</a></li>
+    <li class="nav-item"><a class="@Sinif("Hizmetler")" asp-area="Admin" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a></li>
+    <li class="nav-item"><a class="@Sinif("Veterinerler")" asp-area="Admin" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a></li>
+    <li class="nav-item"><a class="@Sinif("Uzmanliklar")" asp-area="Admin" asp-controller="Uzmanliklar" asp-action="Index">Uzmanlık Alanları</a></li>
+    <li class="nav-item"><a class="@Sinif("Klinik")" asp-area="Admin" asp-controller="Klinik" asp-action="Edit">Klinik Ayarları</a></li>
+</ul>

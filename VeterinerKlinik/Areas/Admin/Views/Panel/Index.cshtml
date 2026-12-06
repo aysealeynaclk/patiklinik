@@ -1,28 +1,66 @@
 @{
     ViewData["Title"] = "Admin Paneli";
+    int musaitligiOlmayan = ViewBag.MusaitligiOlmayanHekim;
+}
+<partial name="_AdminMenu" />
+
+<h1 class="h3 mb-4">Genel Bakış</h1>
+
+@if (musaitligiOlmayan > 0)
+{
+    <div class="alert alert-warning">
+        <strong>@musaitligiOlmayan</strong> aktif hekimin müsaitlik saati tanımlı değil; bu hekimlere randevu alınamaz.
+        <a asp-controller="Veterinerler" asp-action="Index">Hekimlere git</a>
+    </div>
 }
 
-<h1 class="h3 mb-4">Admin Paneli</h1>
-
-<div class="row g-4 mb-4">
-    <div class="col-sm-6 col-lg-3">
-        <div class="card admin-kart shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Kayıtlı üye</div>
-                <div class="fs-3 fw-semibold">@ViewBag.UyeSayisi</div>
-            </div>
-        </div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+        <div class="card admin-kart shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Bekleyen randevu</div>
+            <div class="fs-3 fw-semibold">@ViewBag.BekleyenRandevu</div>
+        </div></div>
     </div>
-    <div class="col-sm-6 col-lg-3">
-        <div class="card admin-kart shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Veteriner hekim</div>
-                <div class="fs-3 fw-semibold">@ViewBag.VeterinerSayisi</div>
-            </div>
-        </div>
+    <div class="col-6 col-lg">
+        <div class="card admin-kart shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Kayıtlı üye</div>
+            <div class="fs-3 fw-semibold">@ViewBag.UyeSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card admin-kart shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Evcil hayvan</div>
+            <div class="fs-3 fw-semibold">@ViewBag.HayvanSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card admin-kart shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Aktif hekim</div>
+            <div class="fs-3 fw-semibold">@ViewBag.VeterinerSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card admin-kart shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Aktif hizmet</div>
+            <div class="fs-3 fw-semibold">@ViewBag.HizmetSayisi</div>
+        </div></div>
     </div>
 </div>
 
-<div class="alert alert-info">
-    Hizmet, veteriner, evcil hayvan, aşı ve randevu yönetimi sayfaları sonraki adımlarda bu panele eklenecek.
+<div class="row g-3">
+    <div class="col-md-4">
+        <a class="card shadow-sm h-100 text-decoration-none text-reset" asp-controller="Hizmetler" asp-action="Index">
+            <div class="card-body"><h2 class="h5">Hizmetler</h2><p class="text-muted small mb-0">Süre ve ücretleri yönetin.</p></div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a class="card shadow-sm h-100 text-decoration-none text-reset" asp-controller="Veterinerler" asp-action="Index">
+            <div class="card-body"><h2 class="h5">Veterinerler</h2><p class="text-muted small mb-0">Hekim ekleyin, uzmanlık ve müsaitlik saatlerini belirleyin.</p></div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a class="card shadow-sm h-100 text-decoration-none text-reset" asp-controller="Klinik" asp-action="Edit">
+            <div class="card-body"><h2 class="h5">Klinik Ayarları</h2><p class="text-muted small mb-0">Çalışma saatleri ve iletişim bilgileri.</p></div>
+        </a>
+    </div>
 </div>
