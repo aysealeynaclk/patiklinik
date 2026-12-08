@@ -41,6 +41,12 @@
                                 <a class="nav-link" asp-area="" asp-controller="Randevular" asp-action="Index">Randevular</a>
                             </li>
                         }
+                        @if (User.IsInRole(VeterinerKlinik.Data.Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="HekimPaneli" asp-action="Index">Hekim Paneli</a>
+                            </li>
+                        }
                         @if (User.IsInRole(VeterinerKlinik.Data.Roller.Admin))
                         {
                             <li class="nav-item">

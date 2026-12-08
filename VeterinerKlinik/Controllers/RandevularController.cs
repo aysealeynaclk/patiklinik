@@ -136,6 +136,52 @@ public class RandevularController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    // ------------------------------------------------------------------ Hekim işlemleri
+
+    /// <summary>Bekleyen randevuyu onaylar. Sadece randevunun hekimi veya Admin.</summary>
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = $"{Roller.Veteriner},{Roller.Admin}")]
+    public Task<IActionResult> Onayla(int id, string? donus) =>
+        KararVerAsync(id, OnayKarari.Onayla, null, "Randevu onaylandı.", donus);
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = $"{Roller.Veteriner},{Roller.Admin}")]
+    public Task<IActionResult> Reddet(int id, string? redNedeni, string? donus) =>
+        KararVerAsync(id, OnayKarari.Reddet, redNedeni, "Randevu reddedildi.", donus);
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = $"{Roller.Veteriner},{Roller.Admin}")]
+    public async Task<IActionResult> MuayeneNotu(int id, MuayeneNotuFormModeli form)
+    {
+        var randevu = await randevular.GetirAsync(Ben, id);
+        if (randevu is null) return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            TempData["Hata"] = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var sonuc = await randevular.MuayeneNotuEkleAsync(Ben, id, new MuayeneNotuIstegi(form.Bulgular, form.Tedavi, form.Kilo));
+        if (sonuc.HataTuru == HataTuru.YetkiYok) return Forbid();
+        if (sonuc.Basarili) TempData["Basari"] = "Muayene notu kaydedildi, randevu tamamlandı.";
+        else TempData["Hata"] = sonuc.Hata;
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task<IActionResult> KararVerAsync(int id, OnayKarari karar, string? redNedeni, string basariMesaji, string? donus)
+    {
+        // Önce görünürlük: başka hekimin randevusu için 404 (var olduğunu bile söylemeyiz).
+        if (await randevular.GetirAsync(Ben, id) is null) return NotFound();
+
+        var sonuc = await randevular.KararVerAsync(Ben, id, karar, redNedeni);
+        if (sonuc.HataTuru == HataTuru.YetkiYok) return Forbid();
+        if (sonuc.Basarili) TempData["Basari"] = basariMesaji;
+        else TempData["Hata"] = sonuc.Hata;
+
+        // Hekim paneli gibi yerel bir sayfadan gelindiyse oraya dön (açık yönlendirme koruması).
+        return !string.IsNullOrEmpty(donus) && Url.IsLocalUrl(donus)
+            ? LocalRedirect(donus)
+            : RedirectToAction(nameof(Details), new { id });
+    }
+
     // ------------------------------------------------------------------ Yardımcılar
 
     private async Task SecenekleriDoldurAsync(RandevuFormModeli form)

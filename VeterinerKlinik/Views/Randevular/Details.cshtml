@@ -7,6 +7,12 @@
     var iptalEdilebilir = (uye || admin)
                           && (Model.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
                           && Model.BaslangicZamani > Saat.Simdi;
+    // Hekim işlemleri: randevunun kendi hekimi veya admin (servis ayrıca kontrol eder).
+    var hekimMi = admin || (User.IsInRole(VeterinerKlinik.Data.Roller.Veteriner)
+                            && Model.Veteriner?.KullaniciId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
+    var karar = hekimMi && Model.Durum == RandevuDurumu.Bekliyor && Model.BaslangicZamani > Saat.Simdi;
+    var notGirilebilir = hekimMi && Model.Durum == RandevuDurumu.Onaylandi
+                         && DateOnly.FromDateTime(Model.BaslangicZamani) <= Saat.Bugun;
 }
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
@@ -66,6 +72,23 @@
     </div>
 
     <div class="col-lg-5">
+        @if (karar)
+        {
+            <div class="card border-warning shadow-sm mb-3">
+                <div class="card-body">
+                    <h2 class="h6">Talebi Değerlendir</h2>
+                    <form asp-action="Onayla" asp-route-id="@Model.Id" method="post" class="mb-2">
+                        <button type="submit" class="btn btn-success w-100">Onayla</button>
+                    </form>
+                    <form asp-action="Reddet" asp-route-id="@Model.Id" method="post">
+                        <div class="input-group">
+                            <input name="redNedeni" class="form-control" maxlength="500" placeholder="Red nedeni (isteğe bağlı)" />
+                            <button type="submit" class="btn btn-outline-danger">Reddet</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
         <div class="card shadow-sm">
             <div class="card-body">
                 <h2 class="h6">Muayene Notu</h2>
@@ -79,6 +102,33 @@
                     }
                     <p class="text-muted small mb-0">@not.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")</p>
                 }
+                else if (notGirilebilir)
+                {
+                    <form asp-action="MuayeneNotu" asp-route-id="@Model.Id" method="post" id="muayeneFormu">
+                        <div class="mb-2">
+                            <label class="form-label small" for="Bulgular">Bulgular / Teşhis</label>
+                            <textarea id="Bulgular" name="Bulgular" class="form-control" rows="3" maxlength="2000"
+                                      data-val="true" data-val-required="Bulgular / teşhis zorunludur."></textarea>
+                            <span class="text-danger small" data-valmsg-for="Bulgular" data-valmsg-replace="true"></span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="Tedavi">Uygulanan Tedavi</label>
+                            <textarea id="Tedavi" name="Tedavi" class="form-control" rows="2" maxlength="2000"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="Kilo">Muayene Kilosu (kg, isteğe bağlı)</label>
+                            <input id="Kilo" name="Kilo" class="form-control" inputmode="decimal" placeholder="@Model.EvcilHayvan?.Kilo.ToString("0.##")"
+                                   data-val="true" data-val-number="Geçerli bir sayı giriniz." data-val-range="Kilo 0,01 ile 200 kg arasında olmalıdır." data-val-range-min="0.01" data-val-range-max="200" />
+                            <span class="text-danger small" data-valmsg-for="Kilo" data-valmsg-replace="true"></span>
+                            <div class="form-text">Girilirse hayvanın kayıtlı kilosu da güncellenir.</div>
+                        </div>
+                        <button type="submit" class="btn btn-klinik w-100">Kaydet ve Randevuyu Tamamla</button>
+                    </form>
+                }
+                else if (hekimMi && Model.Durum == RandevuDurumu.Onaylandi)
+                {
+                    <p class="text-muted mb-0">Muayene notu randevu günü (@Model.BaslangicZamani.ToString("dd.MM.yyyy")) girilebilir.</p>
+                }
                 else
                 {
                     <p class="text-muted mb-0">Muayene tamamlandığında hekimin notu burada görünecek.</p>
@@ -87,3 +137,5 @@
         </div>
     </div>
 </div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
