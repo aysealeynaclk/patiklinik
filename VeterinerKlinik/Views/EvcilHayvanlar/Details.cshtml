@@ -45,6 +45,7 @@
                 <div class="card-footer bg-white d-flex gap-2">
                     <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                     <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                    <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-klinik ms-auto">Randevu Al</a>
                 </div>
             }
         </div>

@@ -10,6 +10,16 @@ public static class Yardimcilar
         deger.GetType().GetMember(deger.ToString()).FirstOrDefault()
             ?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? deger.ToString();
 
+    /// <summary>Randevu durumunun Bootstrap rozet sınıfı.</summary>
+    public static string RozetSinifi(this Models.RandevuDurumu durum) => durum switch
+    {
+        Models.RandevuDurumu.Bekliyor => "text-bg-warning",
+        Models.RandevuDurumu.Onaylandi => "text-bg-success",
+        Models.RandevuDurumu.Tamamlandi => "text-bg-primary",
+        Models.RandevuDurumu.Reddedildi => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+
     /// <summary>Doğum tarihinden "2 yaş 3 ay" / "5 aylık" gibi okunur yaş metni üretir.</summary>
     public static string YasMetni(DateOnly dogum, DateOnly bugun)
     {

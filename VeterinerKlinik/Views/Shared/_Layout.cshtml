@@ -28,11 +28,17 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Hayvanlarım</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+                            </li>
                         }
                         else if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Randevular" asp-action="Index">Randevular</a>
                             </li>
                         }
                         @if (User.IsInRole(VeterinerKlinik.Data.Roller.Admin))

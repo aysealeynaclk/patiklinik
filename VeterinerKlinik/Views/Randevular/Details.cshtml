@@ -1,0 +1,89 @@
+@model Randevu
+@inject KlinikSaati Saat
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var uye = User.IsInRole(VeterinerKlinik.Data.Roller.Uye);
+    var admin = User.IsInRole(VeterinerKlinik.Data.Roller.Admin);
+    var iptalEdilebilir = (uye || admin)
+                          && (Model.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                          && Model.BaslangicZamani > Saat.Simdi;
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">@(uye ? "Randevularım" : "Randevular")</a></li>
+        <li class="breadcrumb-item active" aria-current="page">#@Model.Id</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h1 class="h5 mb-0">@Model.Hizmet?.Ad</h1>
+                <span class="badge fs-6 @Model.Durum.RozetSinifi()">@Model.Durum.GorunenAd()</span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Tarih</dt>
+                    <dd class="col-sm-8">@Model.BaslangicZamani.ToString("dd MMMM yyyy dddd")</dd>
+                    <dt class="col-sm-4">Saat</dt>
+                    <dd class="col-sm-8">@Model.BaslangicZamani.ToString("HH:mm") - @Model.BitisZamani.ToString("HH:mm") <span class="text-muted">(@Model.SureDakika dk)</span></dd>
+                    <dt class="col-sm-4">Hekim</dt>
+                    <dd class="col-sm-8">@Model.Veteriner?.Unvan @Model.Veteriner?.Kullanici?.AdSoyad</dd>
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@Model.EvcilHayvanId">@Model.EvcilHayvan?.Ad</a>
+                        <span class="text-muted">(@Model.EvcilHayvan?.Tur.GorunenAd())</span>
+                    </dd>
+                    @if (!uye)
+                    {
+                        <dt class="col-sm-4">Sahibi</dt>
+                        <dd class="col-sm-8">@Model.EvcilHayvan?.Sahip?.AdSoyad <span class="text-muted">@Model.EvcilHayvan?.Sahip?.Email</span></dd>
+                    }
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8">@Model.Ucret.ToString("N2") TL</dd>
+                    <dt class="col-sm-4">Sahibin notu</dt>
+                    <dd class="col-sm-8">@(Model.SahipNotu ?? "—")</dd>
+                    @if (Model.Durum == RandevuDurumu.Reddedildi)
+                    {
+                        <dt class="col-sm-4">Red nedeni</dt>
+                        <dd class="col-sm-8 text-danger">@(Model.RedNedeni ?? "Belirtilmedi")</dd>
+                    }
+                    <dt class="col-sm-4 text-muted small">Talep zamanı</dt>
+                    <dd class="col-sm-8 text-muted small">@Model.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")</dd>
+                </dl>
+            </div>
+            @if (iptalEdilebilir)
+            {
+                <div class="card-footer bg-white">
+                    <form asp-action="Iptal" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Randevu iptal edilsin mi? Bu işlem geri alınamaz.');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Randevuyu İptal Et</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">Muayene Notu</h2>
+                @if (Model.MuayeneNotu is { } not)
+                {
+                    <p class="mb-1"><strong>Bulgular:</strong> @not.Bulgular</p>
+                    <p class="mb-1"><strong>Tedavi:</strong> @(not.Tedavi ?? "—")</p>
+                    @if (not.Kilo is not null)
+                    {
+                        <p class="mb-1"><strong>Kilo:</strong> @not.Kilo.Value.ToString("0.##") kg</p>
+                    }
+                    <p class="text-muted small mb-0">@not.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")</p>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Muayene tamamlandığında hekimin notu burada görünecek.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

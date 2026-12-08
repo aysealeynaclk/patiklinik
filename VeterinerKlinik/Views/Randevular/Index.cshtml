@@ -1,0 +1,70 @@
+@model List<Randevu>
+@{
+    var uye = User.IsInRole(VeterinerKlinik.Data.Roller.Uye);
+    var admin = User.IsInRole(VeterinerKlinik.Data.Roller.Admin);
+    ViewData["Title"] = uye ? "Randevularım" : "Randevular";
+    var zaman = (string)ViewBag.Zaman;
+    var durum = ViewBag.Durum as RandevuDurumu?;
+}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (uye || admin)
+    {
+        <a asp-action="Create" class="btn btn-klinik">+ Randevu Al</a>
+    }
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <div class="btn-group" role="group" aria-label="Zaman">
+        @foreach (var (deger, ad) in new[] { ("yaklasan", "Yaklaşan"), ("gecmis", "Geçmiş"), ("tumu", "Tümü") })
+        {
+            <a asp-action="Index" asp-route-zaman="@deger" asp-route-durum="@durum"
+               class="btn btn-sm @(zaman == deger ? "btn-klinik" : "btn-outline-secondary")">@ad</a>
+        }
+    </div>
+    <input type="hidden" name="zaman" value="@zaman" />
+    <select name="durum" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+        <option value="">Tüm durumlar</option>
+        @foreach (var d in Enum.GetValues<RandevuDurumu>())
+        {
+            <option value="@d" selected="@(d == durum)">@d.GorunenAd()</option>
+        }
+    </select>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">Bu filtreye uyan randevu yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle bg-white shadow-sm">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih</th><th>Hayvan</th>
+                    @if (!uye) { <th>Sahibi</th> }
+                    <th>Hizmet</th><th>Hekim</th><th class="text-end">Ücret</th><th>Durum</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">
+                            @r.BaslangicZamani.ToString("dd.MM.yyyy")
+                            <span class="text-muted">@r.BaslangicZamani.ToString("HH:mm")-@r.BitisZamani.ToString("HH:mm")</span>
+                        </td>
+                        <td>@r.EvcilHayvan?.Ad</td>
+                        @if (!uye) { <td>@r.EvcilHayvan?.Sahip?.AdSoyad</td> }
+                        <td>@r.Hizmet?.Ad</td>
+                        <td>@r.Veteriner?.Kullanici?.AdSoyad</td>
+                        <td class="text-end text-nowrap">@r.Ucret.ToString("N0") TL</td>
+                        <td><span class="badge @r.Durum.RozetSinifi()">@r.Durum.GorunenAd()</span></td>
+                        <td class="text-end"><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Detay</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
