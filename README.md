@@ -166,7 +166,115 @@ Bu kurallar `tests/VeterinerKlinik.Tests` içindeki 18 birim testiyle doğrulan�
 dotnet test tests/VeterinerKlinik.Tests
 ```
 
-_(Ekran görüntüleri, REST API uçları ve MCP araçları proje ilerledikçe bu bölüme eklenecektir.)_
+### REST API
+
+API, MVC sayfalarıyla aynı servis katmanını ve aynı oturum çerezini kullanır. Bütün cevaplar JSON'dur ve veritabanı nesneleri yerine **DTO** döner; şifre özeti, sahip id'si gibi iç alanlar dışarı çıkmaz. Hatalar standart `ProblemDetails` biçimindedir.
+
+| HTTP kodu | Ne zaman döner |
+|---|---|
+| `200 OK` / `204 No Content` | İşlem başarılı (204: gövdesiz başarılı işlem, ör. iptal) |
+| `201 Created` | Randevu oluşturuldu; `Location` başlığı yeni kaydı gösterir |
+| `400 Bad Request` | Eksik/geçersiz veri, çakışan saat, geçmiş tarih |
+| `401 Unauthorized` | Oturum açılmamış |
+| `403 Forbidden` | Rol yetmiyor (ör. üye rapor istiyor) |
+| `404 Not Found` | Kayıt yok **veya başkasına ait** (varlığı sızdırılmaz) |
+
+| Yöntem | Adres | Kim | Açıklama ve LINQ filtreleri |
+|---|---|---|---|
+| POST | `/api/hesap/giris` | herkes | `{ "email", "sifre" }` ile oturum açar, çerez döner |
+| GET | `/api/hesap/ben` | giriş yapmış | Oturumdaki kullanıcı ve rolleri |
+| POST | `/api/hesap/cikis` | giriş yapmış | Oturumu kapatır |
+| GET | `/api/hizmetler` | herkes | `arama`, `enFazlaUcret`, `siralama=ucret\|sure\|ad` |
+| GET | `/api/hizmetler/{id}` | herkes | Tek hizmet |
+| GET | `/api/veterinerler` | herkes | `hizmetId`, `uzmanlik` |
+| GET | `/api/veterinerler/uygun` | herkes | **Belirli tarihte uygun veterinerler:** `hizmetId`, `tarih`, isteğe bağlı `saatSonra`; boş saati çok olan önce |
+| GET | `/api/evcil-hayvanlar` | giriş yapmış | Kendi hayvanları: `tur`, `arama`, `geciken=true` (dozu gecikmiş olanlar) |
+| GET | `/api/evcil-hayvanlar/{id}` | giriş yapmış | Tek hayvan |
+| GET | `/api/evcil-hayvanlar/{id}/asilar` | giriş yapmış | **Aşı geçmişi ve yaklaşan dozlar:** `gun` (yaklaşan sayılacak gün, varsayılan 60) |
+| GET | `/api/randevular` | giriş yapmış | `durum`, `baslangic`, `bitis`, `veterinerId`, `evcilHayvanId`, `hizmetId` |
+| GET | `/api/randevular/{id}` | giriş yapmış | Tek randevu (muayene notuyla) |
+| POST | `/api/randevular` | Üye, Admin | Randevu oluşturur (`Bekliyor`) |
+| POST | `/api/randevular/{id}/iptal` | Üye, Admin | Randevuyu iptal eder |
+| PUT | `/api/randevular/{id}/karar` | Veteriner, Admin | `{ "karar": "Onayla" }` veya `{ "karar": "Reddet", "redNedeni": "..." }` |
+| GET | `/api/raporlar/hizmetler` | Admin | **Hizmet türüne göre randevu sayısı ve ciro:** `baslangic`, `bitis` (varsayılan: bu ay) |
+
+**Örnek 1: oturum açıp belirli bir günde uygun hekimleri sorgulamak**
+
+```bash
+curl -c cerez.txt -H "Content-Type: application/json" \
+     -d '{"email":"ornek.uye@patiklinik.test","sifre":"uye123"}' \
+     http://localhost:5080/api/hesap/giris
+
+curl "http://localhost:5080/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-10&saatSonra=15:00"
+```
+
+```json
+{
+  "tarih": "2026-12-10",
+  "gun": "Perşembe",
+  "hizmet": { "id": 1, "ad": "Genel Muayene", "aciklama": "Genel sağlık kontrolü ve fiziki muayene.", "sureDakika": 30, "ucret": 750 },
+  "hekimler": [
+    { "veterinerId": 1, "veterinerAdi": "Vet. Hek. Elif Yılmaz", "bosSaatSayisi": 7, "ilkBosSaat": "15:00",
+      "bosSaatler": ["15:00", "15:15", "15:30", "15:45", "16:00", "16:15", "16:30"] }
+  ]
+}
+```
+
+**Örnek 2: randevu oluşturmak (201) ve aynı saate ikinci randevu (400)**
+
+```bash
+curl -b cerez.txt -H "Content-Type: application/json" \
+     -d '{"evcilHayvanId":2,"hizmetId":1,"veterinerId":1,"baslangicZamani":"2026-12-10T15:00","sahipNotu":"API ile alındı"}' \
+     http://localhost:5080/api/randevular
+```
+
+```json
+HTTP/1.1 201 Created
+Location: http://localhost:5080/api/randevular/4
+
+{ "id": 4, "baslangicZamani": "2026-12-10T15:00:00", "bitisZamani": "2026-12-10T15:30:00", "sureDakika": 30,
+  "ucret": 750, "durum": "Bekliyor", "durumAdi": "Bekliyor", "evcilHayvanId": 2, "evcilHayvanAdi": "Karabaş",
+  "veterinerId": 1, "veterinerAdi": "Vet. Hek. Elif Yılmaz", "hizmetId": 1, "hizmetAdi": "Genel Muayene",
+  "sahipNotu": "API ile alındı", "redNedeni": null, "muayeneNotu": null }
+```
+
+```json
+HTTP/1.1 400 Bad Request
+
+{ "title": "Geçersiz istek", "status": 400,
+  "detail": "Hekimin 10.12.2026 15:00-15:30 arasında başka bir randevusu var. Lütfen farklı bir saat seçin." }
+```
+
+**Örnek 3: aşı geçmişi ve 30 gün içindeki dozlar**: `GET /api/evcil-hayvanlar/1/asilar?gun=30`
+
+```json
+{
+  "evcilHayvanId": 1, "hayvanAdi": "Pamuk", "toplamAsi": 3, "geciken": [],
+  "yaklasan": [
+    { "id": 1, "asiAdi": "Karma (FVRCP)", "yapilmaTarihi": "2026-01-03", "sonrakiDozTarihi": "2026-12-23", "kalanGun": 14, "durum": "Yaklaşıyor", "notlar": null },
+    { "id": 3, "asiAdi": "İç Parazit", "yapilmaTarihi": "2026-10-03", "sonrakiDozTarihi": "2027-01-03", "kalanGun": 25, "durum": "Yaklaşıyor", "notlar": null }
+  ],
+  "gecmis": [ "... tüm aşılar, en yeniden eskiye ..." ]
+}
+```
+
+**Örnek 4: hizmet bazında rapor (Admin)**: `GET /api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31`
+
+```json
+{
+  "baslangic": "2026-12-01", "bitis": "2026-12-31", "toplamRandevu": 4, "toplamCiro": 750,
+  "hizmetler": [
+    { "hizmetId": 1, "hizmetAdi": "Genel Muayene", "randevuSayisi": 3, "bekleyen": 0, "onaylanan": 0,
+      "tamamlanan": 1, "iptalVeyaRed": 2, "ciro": 750, "ortalamaUcret": 750 },
+    { "hizmetId": 2, "hizmetAdi": "Aşı Uygulaması", "randevuSayisi": 1, "bekleyen": 0, "onaylanan": 0,
+      "tamamlanan": 0, "iptalVeyaRed": 1, "ciro": 0, "ortalamaUcret": 0 }
+  ]
+}
+```
+
+Ciro yalnızca **tamamlanan** randevulardan, randevu alınırken kopyalanan ücret üzerinden hesaplanır. Başka bir üyenin hayvanı veya randevusu istendiğinde `404`, rolü yetmeyen kullanıcıya `403`, oturum açmamış istemciye `401` döner.
+
+_(Ekran görüntüleri ve MCP araçları proje ilerledikçe bu bölüme eklenecektir.)_
 
 | Örnek hesap | E-posta | Şifre |
 |---|---|---|

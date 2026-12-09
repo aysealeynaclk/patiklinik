@@ -32,6 +32,21 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.LoginPath = "/Hesap/Giris";
     o.LogoutPath = "/Hesap/Cikis";
     o.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+
+    // REST API istemcileri HTML giriş sayfasına yönlendirilmez; doğrudan 401 / 403 alır.
+    static bool ApiIstegi(HttpRequest r) => r.Path.StartsWithSegments("/api");
+    o.Events.OnRedirectToLogin = ctx =>
+    {
+        if (!ApiIstegi(ctx.Request)) { ctx.Response.Redirect(ctx.RedirectUri); return Task.CompletedTask; }
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return ctx.Response.WriteAsJsonAsync(new { status = 401, title = "Giriş gerekli", detail = "Önce POST /api/hesap/giris ile oturum açın." });
+    };
+    o.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        if (!ApiIstegi(ctx.Request)) { ctx.Response.Redirect(ctx.RedirectUri); return Task.CompletedTask; }
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return ctx.Response.WriteAsJsonAsync(new { status = 403, title = "Yetkiniz yok", detail = "Bu işlem için rolünüz yeterli değil." });
+    };
 });
 
 // --- Servis katmanı: iş kuralları tek yerde; MVC, REST API ve MCP aynı servisleri kullanır ---
@@ -41,7 +56,15 @@ builder.Services.AddScoped<RandevuServisi>();
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddSingleton<FotografServisi>();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    // API'de enum'lar sayı yerine okunur metin olarak döner/alınır ("Bekliyor", "Onayla").
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
+{
+    // [ApiController]'ın otomatik doğrulama cevabının başlığını Türkçeleştir.
+    if (ctx.ProblemDetails.Title == "One or more validation errors occurred.")
+        ctx.ProblemDetails.Title = "Gönderilen veriler geçersiz.";
+});
 
 var app = builder.Build();
 
