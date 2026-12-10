@@ -274,7 +274,81 @@ HTTP/1.1 400 Bad Request
 
 Ciro yalnızca **tamamlanan** randevulardan, randevu alınırken kopyalanan ücret üzerinden hesaplanır. Başka bir üyenin hayvanı veya randevusu istendiğinde `404`, rolü yetmeyen kullanıcıya `403`, oturum açmamış istemciye `401` döner.
 
-_(Ekran görüntüleri ve MCP araçları proje ilerledikçe bu bölüme eklenecektir.)_
+### MCP Sunucusu (Yapay Zekâ Asistanı)
+
+Uygulama, [Model Context Protocol](https://modelcontextprotocol.io) sunucusu da içerir (`ModelContextProtocol.AspNetCore` 2.4.1). Claude Desktop veya MCP Inspector gibi bir istemci bağlanınca kullanıcı “Pamuk'un bir sonraki aşısı ne zaman?” ya da “Yarın 13:00'e Karabaş için genel muayene randevusu al” diyebilir.
+
+| | |
+|---|---|
+| Adres | `POST http://localhost:5080/mcp` (Streamable HTTP, durumsuz) |
+| Kimlik doğrulama | `Authorization: Bearer pk_...` kişisel erişim anahtarı |
+| Anahtar alma | Giriş yaptıktan sonra menüdeki **🤖 Asistan** sayfası (`/McpAnahtari`) |
+
+**Güvenlik**
+- Anahtar kullanıcıya **yalnızca oluşturulduğu anda bir kez** gösterilir. Veritabanında açık metin olarak değil, **SHA-256 özeti** olarak (Identity'nin `AspNetUserTokens` tablosunda) saklanır.
+- Yeni anahtar üretmek eskisini geçersiz kılar; anahtar silinebilir.
+- Anahtarsız veya yanlış anahtarlı istek `401` alır. Anahtar doğrulanınca Identity'nin claim fabrikasıyla rolleri içeren kullanıcı kimliği oluşturulur.
+- Araçlar MVC sayfaları ve REST API ile **aynı servis katmanını** (`RandevuServisi`, `EvcilHayvanServisi`) kullanır. `GorunurHayvanlar` / `GorunurRandevular` sorguları sayesinde **her araç sadece anahtar sahibinin verisini** görür. Başka üyenin hayvan adı verilse bile "bulunamadı" döner.
+
+**Araçlar**
+
+| Araç | Tür | Açıklama |
+|---|---|---|
+| `hayvanlarim` | okuma | Kullanıcının evcil hayvanları (ad, tür, ırk, yaş, kilo) |
+| `hizmetler` | okuma | Aktif hizmetler, süre, ücret ve hizmeti veren hekimler |
+| `uygun_saatler` | okuma | Hizmet + gün için her hekimin boş başlangıç saatleri (çalışma saatleri, klinik günleri, mevcut randevular, hizmet süresi hesaba katılır) |
+| `asi_takvimi` | okuma | Hayvanın aşı geçmişi, gecikmiş ve 60 gün içinde yaklaşan dozlar + tek cümlelik özet |
+| `randevularim` | okuma | Bugünden itibaren randevular ve durumları |
+| `randevu_olustur` | **yazma** | Randevu talebi oluşturur (durum: Bekliyor). Hekim verilmezse o saatte boş ilk hekimi seçer; çakışmada nedenini döner |
+
+Hizmet ve hayvan adları Türkçe büyük/küçük harf duyarsız eşleştirilir. Tarih `YYYY-AA-GG`, `bugün` veya `yarın` olabilir.
+
+**Örnek: `asi_takvimi` çağrısı**
+
+```http
+POST /mcp
+Authorization: Bearer pk_••••••••
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"asi_takvimi","arguments":{"hayvanAdi":"pamuk"}}}
+```
+
+Aracın döndürdüğü metin (kısaltılmış):
+
+```json
+{
+  "hayvan": "Pamuk", "bugun": "2026-12-10",
+  "ozet": "Bir sonraki aşı: Karma (FVRCP), 23.12.2026 (13 gün sonra).",
+  "geciken": [],
+  "yaklasan": [
+    { "asiAdi": "Karma (FVRCP)", "yapildi": "2026-01-03", "sonrakiDoz": "2026-12-23", "kalanGun": 13 },
+    { "asiAdi": "İç Parazit", "yapildi": "2026-10-03", "sonrakiDoz": "2027-01-03", "kalanGun": 24 }
+  ]
+}
+```
+
+**Örnek: `randevu_olustur` (yazma)**: `{"hayvanAdi":"Karabaş","hizmet":"Genel Muayene","tarih":"2026-12-11","saatMetni":"11:00"}`
+
+```json
+{
+  "mesaj": "Randevu talebiniz oluşturuldu. Hekim onayladığında durumu 'Onaylandı' olacak.",
+  "randevu": { "id": 5, "tarih": "2026-12-11", "saat": "11:00-11:30", "hayvan": "Karabaş",
+               "hizmet": "Genel Muayene", "hekim": "Vet. Hek. Elif Yılmaz", "ucretTL": 750, "durum": "Bekliyor" }
+}
+```
+
+Aynı saate ikinci bir istek gelirse araç hata olarak servis mesajını döner: _"Hekimin 11.12.2026 11:00-11:30 arasında başka bir randevusu var. Lütfen farklı bir saat seçin."_
+
+**Bir istemciden bağlanma (MCP Inspector)**
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Açılan sayfada *Transport Type*: **Streamable HTTP**, *URL*: `http://localhost:5080/mcp`. *Authentication* bölümüne başlık adı `Authorization`, değeri `Bearer <anahtarınız>` girilip **Connect** → **Tools** → **List Tools** ile araçlar çağrılabilir.
+
+_(MCP istemcisi ekran görüntüsü eklenecek.)_
 
 | Örnek hesap | E-posta | Şifre |
 |---|---|---|

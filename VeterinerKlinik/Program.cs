@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
 using VeterinerKlinik.Models;
 using VeterinerKlinik.Services;
+using VeterinerKlinik.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,6 +57,24 @@ builder.Services.AddScoped<RandevuServisi>();
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddSingleton<FotografServisi>();
 
+// --- MCP sunucusu: yapay zekâ asistanları aynı servisleri araç olarak kullanır ---
+// Kimlik: kullanıcıya özel "Bearer pk_..." anahtarı (Mcp/McpAnahtari.cs).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<McpAnahtarServisi>();
+builder.Services.AddAuthentication()
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, McpAnahtariDogrulayici>(McpAnahtariDogrulayici.Sema, null);
+builder.Services.AddAuthorization(o => o.AddPolicy("McpKullanicisi", p => p
+    .AddAuthenticationSchemes(McpAnahtariDogrulayici.Sema)
+    .RequireAuthenticatedUser()));
+builder.Services.AddMcpServer(o => o.ServerInfo = new() { Name = "PatiKlinik", Version = "1.0.0" })
+    .WithHttpTransport(o => o.Stateless = true) // her istek bağımsız; kullanıcı her istekte anahtardan bulunur
+    // Türkçe karakterler (ş, ğ, ı) araç çıktısında ş gibi kaçışlanmadan okunur yazılsın.
+    .WithTools<KlinikAraclari>(new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
+    });
+
 builder.Services.AddControllersWithViews()
     // API'de enum'lar sayı yerine okunur metin olarak döner/alınır ("Bekliyor", "Onayla").
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
@@ -100,6 +119,9 @@ app.UseAuthorization();
 app.MapStaticAssets();
 
 // Admin paneli "Areas/Admin" altında: /Admin/Panel
+// MCP uç noktası: POST /mcp (Streamable HTTP). Anahtarsız istekler 401 alır.
+app.MapMcp("/mcp").RequireAuthorization("McpKullanicisi");
+
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}");

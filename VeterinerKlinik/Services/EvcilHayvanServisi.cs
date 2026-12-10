@@ -157,8 +157,9 @@ public class EvcilHayvanServisi(ApplicationDbContext db, KlinikSaati saat)
 
         if (eslesenler.Count == 0)
         {
-            var adlar = hayvanlar.Count == 0 ? "kayıtlı hayvanınız yok" : string.Join(", ", hayvanlar.Select(h => h.Ad));
-            return Sonuc<AsiTakvimi>.Bulunamadi($"'{aranan}' adında bir hayvan bulunamadı. Hayvanlarınız: {adlar}.");
+            return Sonuc<AsiTakvimi>.Bulunamadi(hayvanlar.Count == 0
+                ? "Kayıtlı evcil hayvanınız yok."
+                : $"'{aranan}' adında bir hayvan bulunamadı. Hayvanlarınız: {string.Join(", ", hayvanlar.Select(h => h.Ad))}.");
         }
         if (eslesenler.Count > 1)
             return Sonuc<AsiTakvimi>.Gecersiz($"'{aranan}' adında {eslesenler.Count} hayvan var; lütfen hayvan id'si ile sorgulayın.");

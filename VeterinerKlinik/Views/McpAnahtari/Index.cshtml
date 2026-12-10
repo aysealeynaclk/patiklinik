@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "MCP Anahtarı";
+    var yeni = ViewBag.YeniAnahtar as string;
+    var var_ = (bool)ViewBag.AnahtarVar;
+    var adres = $"{Context.Request.Scheme}://{Context.Request.Host}/mcp";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3">Yapay Zekâ Asistanı (MCP) Erişimi</h1>
+        <p class="text-muted">
+            Claude Desktop, MCP Inspector gibi bir MCP istemcisini PatiKlinik'e bağlayarak
+            “Pamuk'un bir sonraki aşısı ne zaman?” ya da “Yarın Karabaş için muayene randevusu al” diyebilirsiniz.
+            Asistan yalnızca <strong>sizin</strong> hayvanlarınızı ve randevularınızı görebilir.
+        </p>
+
+        @if (yeni is not null)
+        {
+            <div class="alert alert-success">
+                <h2 class="h6">Anahtarınız oluşturuldu</h2>
+                <p class="mb-2">Bu anahtar <strong>yalnızca şimdi</strong> gösteriliyor; kopyalayıp güvenli bir yere kaydedin. Kaybederseniz yenisini oluşturabilirsiniz.</p>
+                <div class="input-group">
+                    <input id="anahtar" class="form-control font-monospace" value="@yeni" readonly />
+                    <button class="btn btn-outline-dark" type="button" id="kopyala">Kopyala</button>
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h2 class="h6">Durum</h2>
+                <p>
+                    @if (var_)
+                    {
+                        <span class="badge text-bg-success">Etkin anahtar var</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Anahtar yok</span>
+                    }
+                </p>
+                <div class="d-flex gap-2">
+                    <form asp-action="Olustur" method="post"
+                          onsubmit="return @(var_ ? "confirm('Yeni anahtar oluşturulursa eskisi geçersiz olur. Devam edilsin mi?')" : "true");">
+                        <button type="submit" class="btn btn-klinik">@(var_ ? "Yeni Anahtar Oluştur" : "Anahtar Oluştur")</button>
+                    </form>
+                    @if (var_)
+                    {
+                        <form asp-action="Sil" method="post" onsubmit="return confirm('Anahtar silinsin mi?');">
+                            <button type="submit" class="btn btn-outline-danger">Anahtarı Sil</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">Bağlantı bilgileri</h2>
+                <dl class="row small mb-2">
+                    <dt class="col-sm-3">Sunucu adresi</dt><dd class="col-sm-9"><code>@adres</code></dd>
+                    <dt class="col-sm-3">Taşıma</dt><dd class="col-sm-9">Streamable HTTP</dd>
+                    <dt class="col-sm-3">Başlık</dt><dd class="col-sm-9"><code>Authorization: Bearer &lt;anahtarınız&gt;</code></dd>
+                </dl>
+                <h3 class="h6 mt-3">Araçlar</h3>
+                <ul class="small mb-0">
+                    <li><code>hayvanlarim</code>: kayıtlı hayvanlarınız</li>
+                    <li><code>hizmetler</code>: klinik hizmetleri, süre ve ücretler</li>
+                    <li><code>uygun_saatler</code>: bir gün için boş randevu saatleri</li>
+                    <li><code>asi_takvimi</code>: hayvanınızın aşı geçmişi ve yaklaşan dozlar</li>
+                    <li><code>randevularim</code>: yaklaşan randevularınız</li>
+                    <li><code>randevu_olustur</code>: randevu talebi oluşturur (veri yazar)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        $('#kopyala').on('click', function () {
+            const $a = $('#anahtar');
+            navigator.clipboard.writeText($a.val()).then(() => $(this).text('Kopyalandı ✓'));
+        });
+    </script>
+}
