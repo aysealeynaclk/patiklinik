@@ -1,9 +1,9 @@
-# Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+# 🐾 PatiKlinik: Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
 - **Öğrenci Numarası:** B231210303
 - **Adı Soyadı:** Ayşe Aleyna Çelik
 - **Ders Grubu:** _(eklenecek)_
-- **GitHub:** https://github.com/aysealeynaclk/veteriner_klinik_b231210303
+- **GitHub:** https://github.com/aysealeynaclk/patiklinik
 
 ## Proje Hakkında
 
@@ -44,11 +44,22 @@ Ardından tarayıcıda `http://localhost:5080` adresine gidin.
 > **Not:** Windows'ta *Akıllı Uygulama Denetimi* açıksa derlenen DLL engellenir. Bu durumda proje WSL (Ubuntu) içinde Linux .NET SDK ile çalıştırılır. `Directory.Build.props`, Linux derleme çıktılarını `obj/linux` ve `bin/linux` klasörlerine ayırır:
 >
 > ```bash
-> cd /mnt/c/Users/<kullanici>/Documents/Projelerim/veteriner_klinik_b231210303
+> cd /mnt/c/Users/<kullanici>/Documents/Projelerim/patiklinik
 > ASPNETCORE_ENVIRONMENT=Development dotnet run --project VeterinerKlinik --urls http://localhost:5080
 > ```
 
 ## Rapor
+
+### Ekran Görüntüleri
+
+| | |
+|---|---|
+| **Ana sayfa** ![Ana sayfa](docs/ekran/01-ana-sayfa.png) | **Üye ol: istemci tarafı doğrulama** ![Üye ol](docs/ekran/02-uye-ol.png) |
+| **Üye: Hayvanlarım** ![Hayvanlarım](docs/ekran/03-hayvanlarim.png) | **Üye: Hayvan detayı ve aşı kartı** (60 gün içindeki dozlar vurgulanır) ![Aşı kartı](docs/ekran/04-hayvan-detay-asi-takvimi.png) |
+| **Üye: Randevu al** (boş saatler AJAX ile hekim bazında gelir) ![Randevu al](docs/ekran/05-randevu-al.png) | **Üye: Randevularım** ![Randevularım](docs/ekran/06-randevularim.png) |
+| **Veteriner: Hekim paneli** ![Hekim paneli](docs/ekran/08-hekim-paneli.png) | **Veteriner: Randevu onay / red** ![Randevu detayı](docs/ekran/09-randevu-detay-hekim.png) |
+| **Admin: Genel bakış** ![Admin paneli](docs/ekran/10-admin-paneli.png) | **Admin: Hizmet yönetimi (CRUD)** ![Hizmetler](docs/ekran/11-admin-hizmetler.png) |
+| **Admin: Veteriner yönetimi** ![Veterinerler](docs/ekran/12-admin-veterinerler.png) | **Yapay zekâ asistanı (MCP) erişim anahtarı** ![MCP anahtarı](docs/ekran/07-mcp-anahtari.png) |
 
 ### Veritabanı Modeli (ER Diyagramı)
 
