@@ -60,6 +60,26 @@ public class RandevularApiController(RandevuServisi randevular) : ApiTemel
         return CreatedAtAction(nameof(Getir), new { id = olusan!.Id }, RandevuDtoOlustur(olusan));
     }
 
+    /// <summary>PUT /api/randevular/5 — bekleyen randevuyu günceller; gövde POST ile aynıdır. 200 + güncel kayıt.</summary>
+    [HttpPut("{id:int}"), Authorize(Roles = $"{Roller.Uye},{Roller.Admin}")]
+    public async Task<ActionResult<RandevuDto>> Guncelle(int id, RandevuOlusturDto istek)
+    {
+        var sonuc = await randevular.GuncelleAsync(Ben, id, new RandevuOlusturIstegi(
+            istek.EvcilHayvanId!.Value, istek.HizmetId!.Value, istek.VeterinerId!.Value,
+            istek.BaslangicZamani!.Value, istek.SahipNotu));
+        if (!sonuc.Basarili) return Hata(sonuc);
+
+        return Ok(RandevuDtoOlustur((await randevular.GetirAsync(Ben, id))!));
+    }
+
+    /// <summary>DELETE /api/randevular/5 — kaydı kalıcı siler (Admin). 204; tamamlanmış randevu için 400.</summary>
+    [HttpDelete("{id:int}"), Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var sonuc = await randevular.SilAsync(Ben, id);
+        return sonuc.Basarili ? NoContent() : Hata(sonuc);
+    }
+
     /// <summary>POST /api/randevular/5/iptal — 204; iptal edilemiyorsa 400.</summary>
     [HttpPost("{id:int}/iptal"), Authorize(Roles = $"{Roller.Uye},{Roller.Admin}")]
     public async Task<IActionResult> Iptal(int id)

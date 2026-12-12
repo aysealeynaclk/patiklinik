@@ -79,11 +79,7 @@ public class RandevularController(
     {
         if (ModelState.IsValid)
         {
-            var istek = new RandevuOlusturIstegi(
-                form.EvcilHayvanId!.Value, form.HizmetId!.Value, form.VeterinerId!.Value,
-                form.Tarih!.Value.ToDateTime(form.Saat!.Value), form.SahipNotu);
-
-            var sonuc = await randevular.OlusturAsync(Ben, istek);
+            var sonuc = await randevular.OlusturAsync(Ben, IstekOlustur(form));
             if (sonuc.Basarili)
             {
                 TempData["Basari"] = "Randevu talebiniz alındı. Hekim onayladığında durumu 'Onaylandı' olarak görünecek.";
@@ -97,14 +93,90 @@ public class RandevularController(
         return View(form);
     }
 
+    // ------------------------------------------------------------------ Düzenle ve sil
+
+    /// <summary>Bekleyen randevuyu düzenleme formu. Başkasının randevusu için 404.</summary>
+    [Authorize(Roles = $"{Roller.Uye},{Roller.Admin}")]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var r = await randevular.GetirAsync(Ben, id);
+        if (r is null) return NotFound();
+        if (r.Durum != RandevuDurumu.Bekliyor)
+        {
+            TempData["Hata"] = "Sadece 'Bekliyor' durumundaki randevular düzenlenebilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Saati geçmiş talepte eski saat seçili gelmez; kullanıcı yarından itibaren yeni saat seçer.
+        var gecmis = r.BaslangicZamani <= saat.Simdi;
+        var form = new RandevuFormModeli
+        {
+            DuzenlenenId = id,
+            EvcilHayvanId = r.EvcilHayvanId,
+            HizmetId = r.HizmetId,
+            Tarih = gecmis ? saat.Bugun.AddDays(1) : DateOnly.FromDateTime(r.BaslangicZamani),
+            VeterinerId = gecmis ? null : r.VeterinerId,
+            Saat = gecmis ? null : TimeOnly.FromDateTime(r.BaslangicZamani),
+            SahipNotu = r.SahipNotu
+        };
+        await SecenekleriDoldurAsync(form);
+        return View(form);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = $"{Roller.Uye},{Roller.Admin}")]
+    public async Task<IActionResult> Edit(int id, RandevuFormModeli form)
+    {
+        if (await randevular.GetirAsync(Ben, id) is null) return NotFound();
+
+        if (ModelState.IsValid)
+        {
+            var sonuc = await randevular.GuncelleAsync(Ben, id, IstekOlustur(form));
+            if (sonuc.Basarili)
+            {
+                TempData["Basari"] = "Randevu güncellendi.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            ModelState.AddModelError(string.Empty, sonuc.Hata!);
+        }
+
+        form.DuzenlenenId = id;
+        await SecenekleriDoldurAsync(form);
+        return View(form);
+    }
+
+    /// <summary>Silme onay sayfası. Kalıcı silme yalnızca Admin'e açıktır; üyeler iptal eder.</summary>
+    [Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var r = await randevular.GetirAsync(Ben, id);
+        return r is null ? NotFound() : View(r);
+    }
+
+    [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken, Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var sonuc = await randevular.SilAsync(Ben, id);
+        if (sonuc.HataTuru == HataTuru.Bulunamadi) return NotFound();
+        if (!sonuc.Basarili)
+        {
+            TempData["Hata"] = sonuc.Hata;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        TempData["Basari"] = $"#{id} numaralı randevu silindi.";
+        return RedirectToAction(nameof(Index), new { zaman = "tumu" });
+    }
+
     /// <summary>
     /// AJAX: seçilen hizmet ve gün için hekim bazında boş saatler.
     /// GET /Randevular/UygunSaatler?hizmetId=1&amp;tarih=2026-12-09
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih, int? veterinerId)
+    public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih, int? veterinerId, int? duzenlenenId)
     {
-        var sonuc = await randevular.UygunSaatleriGetirAsync(hizmetId, tarih, veterinerId);
+        // Düzenlenen randevunun kendi saati boş sayılır; ama yalnızca kullanıcının görebildiği randevu için.
+        if (duzenlenenId is { } d && await randevular.GetirAsync(Ben, d) is null) duzenlenenId = null;
+
+        var sonuc = await randevular.UygunSaatleriGetirAsync(hizmetId, tarih, veterinerId, duzenlenenId);
         if (!sonuc.Basarili)
             return sonuc.HataTuru == HataTuru.Bulunamadi
                 ? NotFound(new { hata = sonuc.Hata })
@@ -183,6 +255,10 @@ public class RandevularController(
     }
 
     // ------------------------------------------------------------------ Yardımcılar
+
+    private static RandevuOlusturIstegi IstekOlustur(RandevuFormModeli form) => new(
+        form.EvcilHayvanId!.Value, form.HizmetId!.Value, form.VeterinerId!.Value,
+        form.Tarih!.Value.ToDateTime(form.Saat!.Value), form.SahipNotu);
 
     private async Task SecenekleriDoldurAsync(RandevuFormModeli form)
     {

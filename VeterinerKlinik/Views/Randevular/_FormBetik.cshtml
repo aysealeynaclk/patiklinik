@@ -1,0 +1,116 @@
+@model RandevuFormModeli
+@inject KlinikSaati Saat
+@{ var bugun = Saat.Bugun; }
+<partial name="_ValidationScriptsPartial" />
+<script>
+    $(function () {
+        const $hizmet = $('#HizmetId'), $tarih = $('#Tarih'), $alan = $('#saatAlani');
+        const $vet = $('#VeterinerId'), $saat = $('#Saat'), $ozet = $('#secimOzeti');
+        const $elleHekim = $('#elleHekim'), $elleSaat = $('#elleSaat');
+        // Gizli alanların doğrulanması için (jQuery Validate varsayılan olarak hidden alanları atlar).
+        $('#randevuFormu').data('validator') && ($('#randevuFormu').data('validator').settings.ignore = '');
+
+        function ozetiGoster(hekimAdi, saat) {
+            if (!hekimAdi || !saat) { $ozet.addClass('d-none'); return; }
+            const hizmet = $hizmet.find('option:selected').text();
+            const tarih = new Date($tarih.val() + 'T00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+            $ozet.removeClass('d-none').html('<strong>Seçiminiz:</strong> ' + $('<span>').text(tarih + ' ' + saat + ' · ' + hekimAdi + ' · ' + hizmet).html());
+        }
+
+        function secimiTemizle() {
+            $vet.val(''); $saat.val(''); $ozet.addClass('d-none');
+            $alan.find('.btn-saat').removeClass('active');
+        }
+
+        function elleHekimleriSuz() {
+            const id = $hizmet.val();
+            $elleHekim.find('option[data-hizmetler]').each(function () {
+                const verir = !id || $(this).data('hizmetler').toString().split(',').includes(id);
+                $(this).prop('hidden', !verir);
+            });
+            if ($elleHekim.find('option:selected').prop('hidden')) $elleHekim.val('');
+        }
+
+        function saatleriYukle() {
+            secimiTemizle();
+            elleHekimleriSuz();
+            if (!$hizmet.val() || !$tarih.val()) {
+                $alan.html('<p class="text-muted mb-0">Boş saatleri görmek için hizmet ve tarih seçin.</p>');
+                return;
+            }
+            $alan.html('<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Boş saatler aranıyor…</div>');
+
+            $.getJSON('@Url.Action("UygunSaatler")', { hizmetId: $hizmet.val(), tarih: $tarih.val(), duzenlenenId: '@Model.DuzenlenenId' })
+                .done(function (veri) {
+                    if (veri.hekimler.length === 0) {
+                        $alan.html('<div class="alert alert-warning mb-0">' + veri.gun +
+                            ' günü bu hizmet için boş saat yok. <button type="button" class="btn btn-sm btn-outline-dark ms-2" id="ertesiGun">Sonraki güne bak ›</button></div>');
+                        return;
+                    }
+                    const $liste = $('<div>');
+                    veri.hekimler.forEach(function (h) {
+                        const $grup = $('<div class="mb-3">').append($('<div class="fw-semibold mb-1">').text(h.veterinerAdi));
+                        const $butonlar = $('<div class="d-flex flex-wrap gap-1">');
+                        h.saatler.forEach(function (s) {
+                            $('<button type="button" class="btn btn-sm btn-outline-success btn-saat">')
+                                .text(s).attr({ 'data-vet': h.veterinerId, 'data-saat': s, 'data-ad': h.veterinerAdi })
+                                .appendTo($butonlar);
+                        });
+                        $liste.append($grup.append($butonlar));
+                    });
+                    $alan.empty().append($liste);
+                    oncekiSecimiIsaretle();
+                })
+                .fail(function (xhr) {
+                    const hata = xhr.responseJSON && xhr.responseJSON.hata ? xhr.responseJSON.hata : 'Boş saatler alınamadı.';
+                    $alan.html($('<div class="alert alert-danger mb-0">').text(hata));
+                });
+        }
+
+        $alan.on('click', '.btn-saat', function () {
+            $alan.find('.btn-saat').removeClass('active');
+            $(this).addClass('active');
+            $vet.val($(this).data('vet')); $saat.val($(this).data('saat'));
+            $elleHekim.val(''); $elleSaat.val('');
+            $vet.valid && $vet.valid();
+            ozetiGoster($(this).data('ad'), $(this).data('saat'));
+        });
+
+        // Elle deneme: seçilen hekim/saat doğrudan gizli alanlara yazılır, kontrolü sunucu yapar.
+        $elleHekim.add($elleSaat).on('change', function () {
+            $alan.find('.btn-saat').removeClass('active');
+            $vet.val($elleHekim.val()); $saat.val($elleSaat.val());
+            ozetiGoster($elleHekim.val() ? $elleHekim.find('option:selected').text() : '', $elleSaat.val());
+        });
+
+        // Dolu gelen formda (düzenleme veya hata sonrası) önceki saat hâlâ boşsa listede seçili gösterilir.
+        function oncekiSecimiIsaretle() {
+            if (!oncekiVet || $vet.val() !== oncekiVet || $saat.val() !== oncekiSaat) return;
+            const $b = $alan.find('.btn-saat').filter(function () {
+                return $(this).attr('data-vet') === oncekiVet && $(this).attr('data-saat') === oncekiSaat;
+            });
+            if ($b.length) { $b.trigger('click'); $('#elleDene').removeAttr('open'); }
+        }
+
+        function gunKaydir(fark) {
+            const d = new Date(($tarih.val() || '@bugun.ToString("yyyy-MM-dd")') + 'T00:00');
+            d.setDate(d.getDate() + fark);
+            const yeni = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            if (yeni < $tarih.attr('min') || yeni > $tarih.attr('max')) return;
+            $tarih.val(yeni).trigger('change');
+        }
+        $('#oncekiGun').on('click', () => gunKaydir(-1));
+        $('#sonrakiGun').on('click', () => gunKaydir(1));
+        $alan.on('click', '#ertesiGun', () => gunKaydir(1));
+
+        $hizmet.add($tarih).on('change', saatleriYukle);
+
+        // Sayfa (ör. hata sonrası) dolu gelirse: saatleri yükle, önceki seçimi elle alanlarına koy.
+        const oncekiVet = '@Model.VeterinerId', oncekiSaat = '@Model.Saat?.ToString("HH:mm")';
+        saatleriYukle();
+        if (oncekiVet && oncekiSaat) {
+            $('#elleDene').attr('open', true);
+            $elleHekim.val(oncekiVet); $elleSaat.val(oncekiSaat).trigger('change');
+        }
+    });
+</script>

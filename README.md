@@ -57,6 +57,7 @@ Ardından tarayıcıda `http://localhost:5080` adresine gidin.
 | **Ana sayfa** ![Ana sayfa](docs/ekran/01-ana-sayfa.png) | **Üye ol: istemci tarafı doğrulama** ![Üye ol](docs/ekran/02-uye-ol.png) |
 | **Üye: Hayvanlarım** ![Hayvanlarım](docs/ekran/03-hayvanlarim.png) | **Üye: Hayvan detayı ve aşı kartı** (60 gün içindeki dozlar vurgulanır) ![Aşı kartı](docs/ekran/04-hayvan-detay-asi-takvimi.png) |
 | **Üye: Randevu al** (boş saatler AJAX ile hekim bazında gelir) ![Randevu al](docs/ekran/05-randevu-al.png) | **Üye: Randevularım** ![Randevularım](docs/ekran/06-randevularim.png) |
+| **Üye: Randevu düzenleme** (mevcut saat seçili gelir) ![Randevu düzenle](docs/ekran/13-randevu-duzenle.png) | **Admin: Randevu silme onayı** ![Randevu sil](docs/ekran/14-randevu-sil.png) |
 | **Veteriner: Hekim paneli** ![Hekim paneli](docs/ekran/08-hekim-paneli.png) | **Veteriner: Randevu onay / red** ![Randevu detayı](docs/ekran/09-randevu-detay-hekim.png) |
 | **Admin: Genel bakış** ![Admin paneli](docs/ekran/10-admin-paneli.png) | **Admin: Hizmet yönetimi (CRUD)** ![Hizmetler](docs/ekran/11-admin-hizmetler.png) |
 | **Admin: Veteriner yönetimi** ![Veterinerler](docs/ekran/12-admin-veterinerler.png) | **Yapay zekâ asistanı (MCP) erişim anahtarı** ![MCP anahtarı](docs/ekran/07-mcp-anahtari.png) |
@@ -164,6 +165,8 @@ erDiagram
   - Uygun saatleri hesaplar. Hekim müsaitliği, klinik saatleri, mevcut randevular ve hizmet süresi hesaba katılır; boş saatler 15'er dakikalık aralıklarla önerilir.
   - Çakışma kontrolü yapar ve çakışma varsa nedenini açıklar.
   - Randevuyu "Bekliyor" durumunda oluşturur.
+  - Bekleyen randevuyu düzenler (sahibi veya Admin). Oluşturmadaki bütün kontroller yeniden çalışır; randevu kendisiyle çakışıyor sayılmaz.
+  - Randevu kaydını siler (yalnızca Admin). Muayene notu ve ciro kaydı korunsun diye tamamlanmış randevu silinemez; üyeler silmek yerine iptal eder.
   - Onay, red, iptal ve muayene notu işlemlerini yürütür.
 - **`EvcilHayvanServisi`**
   - Hayvan ve aşı kayıtlarının CRUD işlemlerini yapar.
@@ -171,7 +174,7 @@ erDiagram
   - Hayvanı adıyla arayabilir (MCP aracı için).
 - **Yetkilendirme:** `GorunurRandevular` ve `GorunurHayvanlar` sorguları kimin neyi görebileceğini belirler. Admin her şeyi görür, veteriner yalnızca kendi randevularını, üye yalnızca kendi hayvanlarını görür. Yetkisiz bir id istendiğinde "bulunamadı" döner.
 
-Bu kurallar `tests/VeterinerKlinik.Tests` içindeki 18 birim testiyle doğrulanır. Testler bellekte çalışan SQLite ve sabitlenmiş bir saat kullanır:
+Bu kurallar `tests/VeterinerKlinik.Tests` içindeki 23 birim testiyle doğrulanır. Testler bellekte çalışan SQLite ve sabitlenmiş bir saat kullanır:
 
 ```bash
 dotnet test tests/VeterinerKlinik.Tests
@@ -205,6 +208,8 @@ API, MVC sayfalarıyla aynı servis katmanını ve aynı oturum çerezini kullan
 | GET | `/api/randevular` | giriş yapmış | `durum`, `baslangic`, `bitis`, `veterinerId`, `evcilHayvanId`, `hizmetId` |
 | GET | `/api/randevular/{id}` | giriş yapmış | Tek randevu (muayene notuyla) |
 | POST | `/api/randevular` | Üye, Admin | Randevu oluşturur (`Bekliyor`) |
+| PUT | `/api/randevular/{id}` | Üye, Admin | Bekleyen randevuyu günceller (gövde POST ile aynı) |
+| DELETE | `/api/randevular/{id}` | Admin | Randevu kaydını siler (tamamlanmışsa `400`) |
 | POST | `/api/randevular/{id}/iptal` | Üye, Admin | Randevuyu iptal eder |
 | PUT | `/api/randevular/{id}/karar` | Veteriner, Admin | `{ "karar": "Onayla" }` veya `{ "karar": "Reddet", "redNedeni": "..." }` |
 | GET | `/api/raporlar/hizmetler` | Admin | **Hizmet türüne göre randevu sayısı ve ciro:** `baslangic`, `bitis` (varsayılan: bu ay) |

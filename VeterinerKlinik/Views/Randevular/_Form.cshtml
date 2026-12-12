@@ -1,0 +1,96 @@
+@model RandevuFormModeli
+@inject KlinikSaati Saat
+@{
+    // Yeni randevu (Create) ve düzenleme (Edit) sayfalarının ortak formu.
+    var bugun = Saat.Bugun;
+    var duzenle = Model.DuzenlenenId is not null;
+}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+        <form asp-action="@(duzenle ? "Edit" : "Create")" asp-route-id="@Model.DuzenlenenId" method="post" id="randevuFormu">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h2 class="h6 text-muted mb-3">1. Hayvan, hizmet ve gün</h2>
+                            <div class="mb-3">
+                                <label asp-for="EvcilHayvanId" class="form-label"></label>
+                                <select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" class="form-select">
+                                    <option value="">— Seçiniz —</option>
+                                </select>
+                                <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="HizmetId" class="form-label"></label>
+                                <select asp-for="HizmetId" class="form-select">
+                                    <option value="">— Seçiniz —</option>
+                                    @foreach (var h in Model.Hizmetler)
+                                    {
+                                        <option value="@h.Id" selected="@(h.Id == Model.HizmetId)">@h.Ad · @h.SureDakika dk · @h.Ucret.ToString("N0") TL</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="Tarih" class="form-label"></label>
+                                <div class="input-group">
+                                    <button type="button" class="btn btn-outline-secondary" id="oncekiGun" title="Önceki gün">‹</button>
+                                    <input asp-for="Tarih" type="date" class="form-control" min="@bugun.ToString("yyyy-MM-dd")" max="@bugun.AddMonths(3).ToString("yyyy-MM-dd")" />
+                                    <button type="button" class="btn btn-outline-secondary" id="sonrakiGun" title="Sonraki gün">›</button>
+                                </div>
+                                <span asp-validation-for="Tarih" class="text-danger small"></span>
+                            </div>
+                            <div class="mb-0">
+                                <label asp-for="SahipNotu" class="form-label"></label>
+                                <textarea asp-for="SahipNotu" class="form-control" rows="2" placeholder="Örn. iki gündür iştahsız"></textarea>
+                                <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h2 class="h6 text-muted mb-3">2. Hekim ve saat seçin</h2>
+                            <div id="saatAlani" aria-live="polite">
+                                <p class="text-muted mb-0">Boş saatleri görmek için hizmet ve tarih seçin.</p>
+                            </div>
+
+                            <input type="hidden" asp-for="VeterinerId" />
+                            <input type="hidden" asp-for="Saat" />
+                            <span asp-validation-for="VeterinerId" class="text-danger small d-block"></span>
+
+                            <details class="mt-3 small" id="elleDene">
+                                <summary class="text-muted">Listede olmayan bir saati denemek ister misiniz?</summary>
+                                <div class="row g-2 mt-1">
+                                    <div class="col-sm-7">
+                                        <select id="elleHekim" class="form-select form-select-sm">
+                                            <option value="">— Hekim —</option>
+                                            @foreach (var v in Model.Hekimler)
+                                            {
+                                                <option value="@v.Id" data-hizmetler="@string.Join(",", v.HizmetIdleri)">@v.Ad</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-5">
+                                        <input id="elleSaat" type="time" step="900" class="form-control form-control-sm" />
+                                    </div>
+                                </div>
+                                <div class="form-text">Gönderdiğinizde sistem uygun olup olmadığını ve nedenini söyler.</div>
+                            </details>
+
+                            <div id="secimOzeti" class="alert alert-info mt-3 mb-0 d-none"></div>
+                        </div>
+                        <div class="card-footer bg-white">
+                            <button type="submit" class="btn btn-klinik">@(duzenle ? "Değişiklikleri Kaydet" : "Randevu Talebi Gönder")</button>
+                            <a asp-action="@(duzenle ? "Details" : "Index")" asp-route-id="@Model.DuzenlenenId" class="btn btn-outline-secondary">Vazgeç</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

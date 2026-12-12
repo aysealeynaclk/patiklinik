@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -34,6 +35,9 @@ public class RandevuFormModeli
     [StringLength(500, ErrorMessage = "Not en fazla 500 karakter olabilir.")]
     [Display(Name = "Hekime notunuz (isteğe bağlı)")]
     public string? SahipNotu { get; set; }
+
+    /// <summary>Düzenleme sayfasında randevunun id'si; yeni randevuda null. Formdan değil, adresten gelir.</summary>
+    [BindNever, ValidateNever] public int? DuzenlenenId { get; set; }
 
     [ValidateNever] public List<SelectListItem> Hayvanlar { get; set; } = [];
     [ValidateNever] public List<HizmetSecenegi> Hizmetler { get; set; } = [];

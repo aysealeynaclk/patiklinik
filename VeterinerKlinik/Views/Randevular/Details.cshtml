@@ -7,6 +7,8 @@
     var iptalEdilebilir = (uye || admin)
                           && (Model.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
                           && Model.BaslangicZamani > Saat.Simdi;
+    var duzenlenebilir = (uye || admin) && Model.Durum == RandevuDurumu.Bekliyor;
+    var silinebilir = admin && Model.Durum != RandevuDurumu.Tamamlandi;
     // Hekim işlemleri: randevunun kendi hekimi veya admin (servis ayrıca kontrol eder).
     var hekimMi = admin || (User.IsInRole(VeterinerKlinik.Data.Roller.Veteriner)
                             && Model.Veteriner?.KullaniciId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
@@ -59,13 +61,24 @@
                     <dd class="col-sm-8 text-muted small">@Model.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")</dd>
                 </dl>
             </div>
-            @if (iptalEdilebilir)
+            @if (duzenlenebilir || iptalEdilebilir || silinebilir)
             {
-                <div class="card-footer bg-white">
-                    <form asp-action="Iptal" asp-route-id="@Model.Id" method="post"
-                          onsubmit="return confirm('Randevu iptal edilsin mi? Bu işlem geri alınamaz.');">
-                        <button type="submit" class="btn btn-outline-danger btn-sm">Randevuyu İptal Et</button>
-                    </form>
+                <div class="card-footer bg-white d-flex flex-wrap gap-2">
+                    @if (duzenlenebilir)
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+                    }
+                    @if (iptalEdilebilir)
+                    {
+                        <form asp-action="Iptal" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Randevu iptal edilsin mi? Bu işlem geri alınamaz.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Randevuyu İptal Et</button>
+                        </form>
+                    }
+                    @if (silinebilir)
+                    {
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger btn-sm ms-auto">Sil</a>
+                    }
                 </div>
             }
         </div>

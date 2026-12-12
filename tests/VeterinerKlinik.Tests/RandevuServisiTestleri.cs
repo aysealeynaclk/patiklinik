@@ -145,4 +145,78 @@ public class RandevuServisiTestleri : IDisposable
         Assert.Null(await o.Randevular.GetirAsync(o.DrElif, alininki.Id)); // başka hekimin randevusu
         Assert.Equal(2, o.Randevular.GorunurRandevular(o.Admin).Count());
     }
+
+    private Task<Sonuc<Randevu>> Duzenle(KullaniciBaglami k, int id, int hayvanId, int hizmetId, int veterinerId, DateTime zaman) =>
+        o.Randevular.GuncelleAsync(k, id, new RandevuOlusturIstegi(hayvanId, hizmetId, veterinerId, zaman, "yeni not"));
+
+    [Fact]
+    public async Task Bekleyen_randevu_duzenlenir_ve_kendisiyle_cakismaz()
+    {
+        var r = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
+
+        // 10:15, randevunun eski aralığının (10:00-10:30) içinde; yine de kabul edilmeli.
+        var sonuc = await Duzenle(o.Ayse, r.Id, o.PamukId, GenelMuayene, o.ElifId, Saatte(10, 15));
+        Assert.True(sonuc.Basarili, sonuc.Hata);
+
+        // Hizmet değişince süre, bitiş ve ücret de değişir.
+        Assert.True((await Duzenle(o.Ayse, r.Id, o.PamukId, Kisirlastirma, o.ElifId, Saatte(13))).Basarili);
+        o.Db.ChangeTracker.Clear();
+        var son = o.Db.Randevular.Find(r.Id)!;
+        Assert.Equal(120, son.SureDakika);
+        Assert.Equal(Saatte(15), son.BitisZamani);
+        Assert.Equal(o.Db.Hizmetler.Find(Kisirlastirma)!.Ucret, son.Ucret);
+        Assert.Equal("yeni not", son.SahipNotu);
+        Assert.Equal(RandevuDurumu.Bekliyor, son.Durum);
+    }
+
+    [Fact]
+    public async Task Duzenlemede_cakisma_ve_sahiplik_kontrol_edilir()
+    {
+        var ayseninki = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
+        await RandevuAl(o.Ali, o.BoncukId, GenelMuayene, o.ElifId, Saatte(11));
+
+        var cakisan = await Duzenle(o.Ayse, ayseninki.Id, o.PamukId, GenelMuayene, o.ElifId, Saatte(11, 15));
+        Assert.Contains("başka bir randevusu var", cakisan.Hata);
+
+        // Başkasının randevusu ve kendi randevusuna başkasının hayvanını yazmak: ikisi de "bulunamadı".
+        Assert.Equal(HataTuru.Bulunamadi, (await Duzenle(o.Ali, ayseninki.Id, o.BoncukId, GenelMuayene, o.ElifId, Saatte(14))).HataTuru);
+        Assert.Equal(HataTuru.Bulunamadi, (await Duzenle(o.Ayse, ayseninki.Id, o.BoncukId, GenelMuayene, o.ElifId, Saatte(14))).HataTuru);
+        Assert.Equal(HataTuru.Bulunamadi, (await Duzenle(o.DrElif, ayseninki.Id, o.PamukId, GenelMuayene, o.ElifId, Saatte(14))).HataTuru);
+
+        o.Db.ChangeTracker.Clear();
+        Assert.Equal(Saatte(10), o.Db.Randevular.Find(ayseninki.Id)!.BaslangicZamani); // hiçbiri kaydedilmedi
+    }
+
+    [Fact]
+    public async Task Onaylanmis_randevu_duzenlenemez()
+    {
+        var r = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
+        await o.Randevular.KararVerAsync(o.DrElif, r.Id, OnayKarari.Onayla);
+
+        Assert.Equal(HataTuru.Gecersiz, (await Duzenle(o.Ayse, r.Id, o.PamukId, GenelMuayene, o.ElifId, Saatte(12))).HataTuru);
+    }
+
+    [Fact]
+    public async Task Duzenlenen_randevunun_kendi_saati_bos_listelenir()
+    {
+        var r = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
+
+        var sonuc = await o.Randevular.UygunSaatleriGetirAsync(GenelMuayene, Pazartesi, o.ElifId, r.Id);
+        Assert.Contains(Saatte(10), Assert.Single(sonuc.Veri!).BosSaatler);
+    }
+
+    [Fact]
+    public async Task Randevuyu_sadece_admin_siler_tamamlanan_silinemez()
+    {
+        var r = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
+        Assert.Equal(HataTuru.YetkiYok, (await o.Randevular.SilAsync(o.Ayse, r.Id)).HataTuru);
+        Assert.Equal(HataTuru.YetkiYok, (await o.Randevular.SilAsync(o.DrElif, r.Id)).HataTuru);
+        Assert.True((await o.Randevular.SilAsync(o.Admin, r.Id)).Basarili);
+        Assert.Equal(HataTuru.Bulunamadi, (await o.Randevular.SilAsync(o.Admin, r.Id)).HataTuru);
+
+        var t = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
+        await o.Randevular.KararVerAsync(o.DrElif, t.Id, OnayKarari.Onayla);
+        await o.Randevular.MuayeneNotuEkleAsync(o.DrElif, t.Id, new("Sağlıklı", null, null));
+        Assert.Equal(HataTuru.Gecersiz, (await o.Randevular.SilAsync(o.Admin, t.Id)).HataTuru);
+    }
 }
