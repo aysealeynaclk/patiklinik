@@ -292,7 +292,7 @@ Ciro yalnızca **tamamlanan** randevulardan, randevu alınırken kopyalanan ücr
 
 ### MCP Sunucusu (Yapay Zekâ Asistanı)
 
-Uygulama, [Model Context Protocol](https://modelcontextprotocol.io) sunucusu da içerir (`ModelContextProtocol.AspNetCore` 2.4.1). Claude Desktop veya MCP Inspector gibi bir istemci bağlanınca kullanıcı “Pamuk'un bir sonraki aşısı ne zaman?” ya da “Yarın 13:00'e Karabaş için genel muayene randevusu al” diyebilir.
+Uygulama, [Model Context Protocol](https://modelcontextprotocol.io) sunucusu da içerir (`ModelContextProtocol.AspNetCore` 2.4.1). VS Code veya MCP Inspector gibi bir istemci bağlanınca kullanıcı “Pamuk'un bir sonraki aşısı ne zaman?” ya da “Yarın 13:00'e Karabaş için genel muayene randevusu al” diyebilir.
 
 | | |
 |---|---|

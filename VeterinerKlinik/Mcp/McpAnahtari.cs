@@ -11,7 +11,7 @@ using VeterinerKlinik.Models;
 namespace VeterinerKlinik.Mcp;
 
 /// <summary>
-/// Kullanıcıya özel MCP erişim anahtarı. MCP istemcisi (Claude Desktop, MCP Inspector vb.)
+/// Kullanıcıya özel MCP erişim anahtarı. MCP istemcisi (VS Code, MCP Inspector vb.)
 /// bu anahtarı "Authorization: Bearer pk_..." başlığıyla gönderir; sunucu anahtarın sahibini bulur
 /// ve araçlar o kullanıcının yetkisiyle çalışır.
 ///
