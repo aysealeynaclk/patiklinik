@@ -365,12 +365,14 @@ Aynı saate ikinci bir istek gelirse araç hata olarak servis mesajını döner:
 **Bir istemciden bağlanma (MCP Inspector)**
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:5080/mcp --header "Authorization: Bearer <anahtarınız>"
 ```
 
-Açılan sayfada *Transport Type*: **Streamable HTTP**, *URL*: `http://localhost:5080/mcp`. *Authentication* bölümüne başlık adı `Authorization`, değeri `Bearer <anahtarınız>` girilip **Connect** → **Tools** → **List Tools** ile araçlar çağrılabilir.
+Açılan sayfada sunucu kartındaki düğmeyle bağlanılır, **Tools** sekmesinden araç seçilip **Execute Tool** ile çağrılır.
 
-_(MCP istemcisi ekran görüntüsü eklenecek.)_
+**MCP Inspector'dan `asi_takvimi` çağrısı** (`hayvanAdi`: Pamuk):
+
+![MCP Inspector ile asi_takvimi çağrısı](docs/ekran/16-mcp-istemcisi.png)
 
 | Örnek hesap | E-posta | Şifre |
 |---|---|---|
