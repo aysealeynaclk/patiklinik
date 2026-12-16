@@ -1,6 +1,18 @@
 @model List<Veteriner>
 @{
     ViewData["Title"] = "Veterinerler";
+
+    // İlk üç harf yetmez: Pazar/Pazartesi ve Cuma/Cumartesi aynı görünür.
+    static string KisaGun(DayOfWeek gun) => gun switch
+    {
+        DayOfWeek.Monday => "Pzt",
+        DayOfWeek.Tuesday => "Sal",
+        DayOfWeek.Wednesday => "Çar",
+        DayOfWeek.Thursday => "Per",
+        DayOfWeek.Friday => "Cum",
+        DayOfWeek.Saturday => "Cmt",
+        _ => "Paz"
+    };
 }
 <partial name="_AdminMenu" />
 
@@ -45,7 +57,7 @@
                             else
                             {
                                 @string.Join(", ", v.Musaitlikler.Select(m => m.Gun).Distinct()
-                                    .OrderBy(g => ((int)g + 6) % 7).Select(g => RandevuServisi.GunAdi(g)[..3]))
+                                    .OrderBy(g => ((int)g + 6) % 7).Select(KisaGun))
                             }
                         </td>
                         <td>

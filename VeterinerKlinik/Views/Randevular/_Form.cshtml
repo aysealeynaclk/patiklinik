@@ -54,33 +54,21 @@
                 <div class="col-lg-7">
                     <div class="card shadow-sm">
                         <div class="card-body">
-                            <h2 class="h6 text-muted mb-3">2. Hekim ve saat seçin</h2>
-                            <div id="saatAlani" aria-live="polite">
-                                <p class="text-muted mb-0">Boş saatleri görmek için hizmet ve tarih seçin.</p>
+                            <h2 class="h6 text-muted mb-3">2. Hekim seçin</h2>
+                            <div id="hekimAlani" aria-live="polite">
+                                <p class="text-muted mb-0">Hekimleri görmek için hizmet ve tarih seçin.</p>
                             </div>
-
                             <input type="hidden" asp-for="VeterinerId" />
-                            <input type="hidden" asp-for="Saat" />
                             <span asp-validation-for="VeterinerId" class="text-danger small d-block"></span>
 
-                            <details class="mt-3 small" id="elleDene">
-                                <summary class="text-muted">Listede olmayan bir saati denemek ister misiniz?</summary>
-                                <div class="row g-2 mt-1">
-                                    <div class="col-sm-7">
-                                        <select id="elleHekim" class="form-select form-select-sm">
-                                            <option value="">— Hekim —</option>
-                                            @foreach (var v in Model.Hekimler)
-                                            {
-                                                <option value="@v.Id" data-hizmetler="@string.Join(",", v.HizmetIdleri)">@v.Ad</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-sm-5">
-                                        <input id="elleSaat" type="time" step="900" class="form-control form-control-sm" />
-                                    </div>
-                                </div>
-                                <div class="form-text">Gönderdiğinizde sistem uygun olup olmadığını ve nedenini söyler.</div>
-                            </details>
+                            <div id="saatBolumu" class="d-none">
+                                <h2 class="h6 text-muted mt-4 mb-3">3. Saat seçin</h2>
+                                <div id="saatAlani" class="d-flex flex-wrap gap-1"></div>
+                                <div class="form-text">Üstü çizili saatler doludur; nedenini görmek için tıklayın.</div>
+                                <div id="doluUyari" class="alert alert-warning py-2 mt-2 mb-0 d-none" role="alert"></div>
+                            </div>
+                            <input type="hidden" asp-for="Saat" />
+                            <span asp-validation-for="Saat" class="text-danger small d-block"></span>
 
                             <div id="secimOzeti" class="alert alert-info mt-3 mb-0 d-none"></div>
                         </div>

@@ -50,29 +50,50 @@ public class RandevuServisi(ApplicationDbContext db, KlinikSaati saat)
 
     /// <summary>
     /// Seçilen gün ve hizmet için, o hizmeti verebilen her hekimin boş başlangıç saatlerini listeler.
-    /// Bir saat ancak [başlangıç, başlangıç + hizmet süresi) aralığının tamamı boşsa önerilir.
+    /// O gün hiç boş saati olmayan hekim listede yer almaz (REST API ve MCP bunu kullanır).
     /// </summary>
     public async Task<Sonuc<IReadOnlyList<UygunHekim>>> UygunSaatleriGetirAsync(
         int hizmetId, DateOnly tarih, int? veterinerId = null, int? haricRandevuId = null)
     {
+        var gunler = await HekimGunleriniGetirAsync(hizmetId, tarih, veterinerId, haricRandevuId);
+        if (!gunler.Basarili)
+            return gunler.HataTuru == HataTuru.Bulunamadi
+                ? Sonuc<IReadOnlyList<UygunHekim>>.Bulunamadi(gunler.Hata!)
+                : Sonuc<IReadOnlyList<UygunHekim>>.Gecersiz(gunler.Hata!);
+
+        return Sonuc<IReadOnlyList<UygunHekim>>.Tamam(gunler.Veri!
+            .Select(h => new UygunHekim(h.VeterinerId, h.VeterinerAdi,
+                h.Saatler.Where(s => s.DoluNedeni is null).Select(s => s.Baslangic).ToList()))
+            .Where(h => h.BosSaatler.Count > 0)
+            .ToList());
+    }
+
+    /// <summary>
+    /// Seçilen hizmeti verebilen bütün hekimler ve o günkü saatleri; dolu saatler de listede kalır.
+    /// Bir saat ancak [başlangıç, başlangıç + hizmet süresi) aralığının tamamı boşsa boş sayılır.
+    /// </summary>
+    public async Task<Sonuc<IReadOnlyList<HekimGunu>>> HekimGunleriniGetirAsync(
+        int hizmetId, DateOnly tarih, int? veterinerId = null, int? haricRandevuId = null)
+    {
         var hizmet = await db.Hizmetler.FirstOrDefaultAsync(h => h.Id == hizmetId && h.Aktif);
         if (hizmet is null)
-            return Sonuc<IReadOnlyList<UygunHekim>>.Bulunamadi("Hizmet bulunamadı.");
+            return Sonuc<IReadOnlyList<HekimGunu>>.Bulunamadi("Hizmet bulunamadı.");
         if (tarih < saat.Bugun)
-            return Sonuc<IReadOnlyList<UygunHekim>>.Gecersiz("Geçmiş bir tarih için randevu alınamaz.");
+            return Sonuc<IReadOnlyList<HekimGunu>>.Gecersiz("Geçmiş bir tarih için randevu alınamaz.");
 
         var klinik = await KlinikAsync();
-        if (!KlinikAcikMi(klinik, tarih.DayOfWeek))
-            return Sonuc<IReadOnlyList<UygunHekim>>.Tamam([]);
-
         var gun = tarih.DayOfWeek;
+        var klinikAcik = KlinikAcikMi(klinik, gun);
+
         var hekimler = await db.Veterinerler
             .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmetId))
             .Where(v => veterinerId == null || v.Id == veterinerId)
+            .OrderBy(v => v.Id)
             .Select(v => new
             {
                 v.Id,
                 Ad = v.Unvan + " " + v.Kullanici!.Ad + " " + v.Kullanici.Soyad,
+                Uzmanliklar = v.UzmanlikAlanlari.OrderBy(u => u.Ad).Select(u => u.Ad).ToList(),
                 Araliklar = v.Musaitlikler.Where(m => m.Gun == gun)
                     .Select(m => new { m.BaslangicSaati, m.BitisSaati }).ToList()
             })
@@ -88,16 +109,18 @@ public class RandevuServisi(ApplicationDbContext db, KlinikSaati saat)
                         && r.Id != haricRandevuId // düzenlenen randevu kendi saatini dolu göstermesin
                         && r.BaslangicZamani < gunSonu && r.BitisZamani > gunBasi
                         && !PasifDurumlar.Contains(r.Durum))
+            .OrderBy(r => r.BaslangicZamani)
             .Select(r => new { r.VeterinerId, r.BaslangicZamani, r.BitisZamani })
             .ToListAsync();
 
         var simdi = saat.Simdi;
-        var sonuc = new List<UygunHekim>();
+        var sonuc = new List<HekimGunu>();
 
         foreach (var hekim in hekimler)
         {
-            var bosSaatler = new SortedSet<DateTime>();
-            foreach (var aralik in hekim.Araliklar)
+            var calisiyor = klinikAcik && hekim.Araliklar.Count > 0;
+            var saatler = new SortedDictionary<DateTime, SaatDurumu>();
+            foreach (var aralik in calisiyor ? hekim.Araliklar : [])
             {
                 // Hekimin müsaitliği klinik çalışma saatlerinin dışına taşamaz.
                 var bas = tarih.ToDateTime(Enbuyuk(aralik.BaslangicSaati, klinik.AcilisSaati));
@@ -107,17 +130,21 @@ public class RandevuServisi(ApplicationDbContext db, KlinikSaati saat)
                 {
                     if (t <= simdi) continue;
                     var tBitis = t.AddMinutes(hizmet.SureDakika);
-                    var cakisiyor = doluAraliklar.Any(d =>
+                    var dolu = doluAraliklar.FirstOrDefault(d =>
                         d.VeterinerId == hekim.Id && t < d.BitisZamani && d.BaslangicZamani < tBitis);
-                    if (!cakisiyor) bosSaatler.Add(t);
+
+                    // Saat ya bir randevunun içindedir ya da işlem sonraki randevudan önce bitmez.
+                    var neden = dolu is null ? null
+                        : t >= dolu.BaslangicZamani
+                            ? $"Hekimin {dolu.BaslangicZamani:HH\\:mm}-{dolu.BitisZamani:HH\\:mm} arası dolu."
+                            : $"İşlem {hizmet.SureDakika} dk sürüyor; hekimin {dolu.BaslangicZamani:HH\\:mm} randevusuna yetişmez.";
+                    saatler[t] = new SaatDurumu(t, neden);
                 }
             }
-
-            if (bosSaatler.Count > 0)
-                sonuc.Add(new UygunHekim(hekim.Id, hekim.Ad, bosSaatler.ToList()));
+            sonuc.Add(new HekimGunu(hekim.Id, hekim.Ad, hekim.Uzmanliklar, calisiyor, saatler.Values.ToList()));
         }
 
-        return Sonuc<IReadOnlyList<UygunHekim>>.Tamam(sonuc);
+        return Sonuc<IReadOnlyList<HekimGunu>>.Tamam(sonuc);
     }
 
     // ------------------------------------------------------------------ Çakışma kontrolü

@@ -70,8 +70,6 @@ public static class SeedData
 
     private static async Task OrnekVeterinerleriEkleAsync(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
     {
-        if (await db.Veterinerler.AnyAsync()) return;
-
         var uzmanliklar = await db.UzmanlikAlanlari.ToDictionaryAsync(u => u.Id);
         var hizmetler = await db.Hizmetler.ToDictionaryAsync(h => h.Id);
 
@@ -88,8 +86,30 @@ public static class SeedData
                 new[] { DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday },
                 new TimeOnly(9, 0), new TimeOnly(14, 0)),
         };
+        var ekOrnekler = new[]
+        {
+            ("can.arslan@patiklinik.test", "Can", "Arslan", new[] { 1, 3 }, new[] { 1, 3, 4 },
+                new[] { DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday },
+                new TimeOnly(10, 0), new TimeOnly(18, 0)),
+            ("selin.aydin@patiklinik.test", "Selin", "Aydın", new[] { 1, 4 }, new[] { 1, 2, 5, 6 },
+                new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday },
+                new TimeOnly(9, 0), new TimeOnly(17, 0)),
+            ("deniz.sahin@patiklinik.test", "Deniz", "Şahin", new[] { 2, 3 }, new[] { 1, 3, 7 },
+                new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday },
+                new TimeOnly(9, 0), new TimeOnly(18, 0)),
+            ("burak.cetin@patiklinik.test", "Burak", "Çetin", new[] { 1, 5 }, new[] { 1, 2, 4, 5 },
+                new[] { DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday },
+                new TimeOnly(9, 0), new TimeOnly(16, 0)),
+        };
 
-        foreach (var (email, ad, soyad, uzmIds, hizIds, gunler, bas, bit) in ornekler)
+        // Ek hekimler daha önce kurulmuş veritabanına da bir kez eklenir. Gruptan biri bile kayıtlıysa
+        // grup atlanır; böylece admin'in sildiği bir hekim uygulama yeniden açılınca geri gelmez.
+        var ekEpostalar = ekOrnekler.Select(o => o.Item1).ToList();
+        var ilkKurulum = !await db.Veterinerler.AnyAsync();
+        var ekGerekli = !await db.Users.AnyAsync(u => ekEpostalar.Contains(u.Email!));
+
+        foreach (var (email, ad, soyad, uzmIds, hizIds, gunler, bas, bit) in
+                 (ilkKurulum ? ornekler : []).Concat(ekGerekli ? ekOrnekler : []))
         {
             var kullanici = await KullaniciOlusturAsync(userManager, email, DemoVeterinerSifre, ad, soyad, Roller.Veteriner);
             db.Veterinerler.Add(new Veteriner

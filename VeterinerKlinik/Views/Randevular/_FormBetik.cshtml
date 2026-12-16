@@ -3,94 +3,118 @@
 @{ var bugun = Saat.Bugun; }
 <partial name="_ValidationScriptsPartial" />
 <script>
+    // Akış: hizmet + tarih → hekimler gelir → hekim seçilir → o hekimin saatleri çıkar → saat seçilir.
     $(function () {
-        const $hizmet = $('#HizmetId'), $tarih = $('#Tarih'), $alan = $('#saatAlani');
-        const $vet = $('#VeterinerId'), $saat = $('#Saat'), $ozet = $('#secimOzeti');
-        const $elleHekim = $('#elleHekim'), $elleSaat = $('#elleSaat');
+        const $hizmet = $('#HizmetId'), $tarih = $('#Tarih');
+        const $hekimAlani = $('#hekimAlani'), $saatBolumu = $('#saatBolumu'), $saatAlani = $('#saatAlani');
+        const $vet = $('#VeterinerId'), $saat = $('#Saat'), $ozet = $('#secimOzeti'), $doluUyari = $('#doluUyari');
         // Gizli alanların doğrulanması için (jQuery Validate varsayılan olarak hidden alanları atlar).
         $('#randevuFormu').data('validator') && ($('#randevuFormu').data('validator').settings.ignore = '');
 
-        function ozetiGoster(hekimAdi, saat) {
-            if (!hekimAdi || !saat) { $ozet.addClass('d-none'); return; }
-            const hizmet = $hizmet.find('option:selected').text();
-            const tarih = new Date($tarih.val() + 'T00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
-            $ozet.removeClass('d-none').html('<strong>Seçiminiz:</strong> ' + $('<span>').text(tarih + ' ' + saat + ' · ' + hekimAdi + ' · ' + hizmet).html());
+        let hekimler = [], sureDakika = 0, istekNo = 0;
+        // Dolu gelen formda (düzenleme veya hata sonrası) önceki hekim ve saat bir kez geri yüklenir.
+        let oncekiSaat = '@Model.Saat?.ToString("HH:mm")';
+
+        const dakika = s => parseInt(s.slice(0, 2)) * 60 + parseInt(s.slice(3));
+        const saatMetni = d => String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0');
+
+        function saatiTemizle() {
+            $saat.val(''); $ozet.addClass('d-none'); $doluUyari.addClass('d-none');
+            $saatAlani.find('.btn-saat').removeClass('active islem-suresi');
         }
 
-        function secimiTemizle() {
-            $vet.val(''); $saat.val(''); $ozet.addClass('d-none');
-            $alan.find('.btn-saat').removeClass('active');
-        }
-
-        function elleHekimleriSuz() {
-            const id = $hizmet.val();
-            $elleHekim.find('option[data-hizmetler]').each(function () {
-                const verir = !id || $(this).data('hizmetler').toString().split(',').includes(id);
-                $(this).prop('hidden', !verir);
-            });
-            if ($elleHekim.find('option:selected').prop('hidden')) $elleHekim.val('');
-        }
-
-        function saatleriYukle() {
-            secimiTemizle();
-            elleHekimleriSuz();
+        function hekimleriYukle() {
+            const no = ++istekNo;
+            saatiTemizle();
+            $saatBolumu.addClass('d-none');
             if (!$hizmet.val() || !$tarih.val()) {
-                $alan.html('<p class="text-muted mb-0">Boş saatleri görmek için hizmet ve tarih seçin.</p>');
+                $hekimAlani.html('<p class="text-muted mb-0">Hekimleri görmek için hizmet ve tarih seçin.</p>');
                 return;
             }
-            $alan.html('<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Boş saatler aranıyor…</div>');
+            $hekimAlani.html('<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Hekimler aranıyor…</div>');
 
             $.getJSON('@Url.Action("UygunSaatler")', { hizmetId: $hizmet.val(), tarih: $tarih.val(), duzenlenenId: '@Model.DuzenlenenId' })
                 .done(function (veri) {
-                    if (veri.hekimler.length === 0) {
-                        $alan.html('<div class="alert alert-warning mb-0">' + veri.gun +
-                            ' günü bu hizmet için boş saat yok. <button type="button" class="btn btn-sm btn-outline-dark ms-2" id="ertesiGun">Sonraki güne bak ›</button></div>');
-                        return;
-                    }
-                    const $liste = $('<div>');
-                    veri.hekimler.forEach(function (h) {
-                        const $grup = $('<div class="mb-3">').append($('<div class="fw-semibold mb-1">').text(h.veterinerAdi));
-                        const $butonlar = $('<div class="d-flex flex-wrap gap-1">');
-                        h.saatler.forEach(function (s) {
-                            $('<button type="button" class="btn btn-sm btn-outline-success btn-saat">')
-                                .text(s).attr({ 'data-vet': h.veterinerId, 'data-saat': s, 'data-ad': h.veterinerAdi })
-                                .appendTo($butonlar);
-                        });
-                        $liste.append($grup.append($butonlar));
-                    });
-                    $alan.empty().append($liste);
-                    oncekiSecimiIsaretle();
+                    if (no !== istekNo) return; // bu arada hizmet veya tarih değişti
+                    hekimler = veri.hekimler; sureDakika = veri.sureDakika;
+                    hekimleriGoster(veri.gun);
                 })
                 .fail(function (xhr) {
-                    const hata = xhr.responseJSON && xhr.responseJSON.hata ? xhr.responseJSON.hata : 'Boş saatler alınamadı.';
-                    $alan.html($('<div class="alert alert-danger mb-0">').text(hata));
+                    if (no !== istekNo) return;
+                    const hata = xhr.responseJSON && xhr.responseJSON.hata ? xhr.responseJSON.hata : 'Hekimler alınamadı.';
+                    $hekimAlani.html($('<div class="alert alert-danger mb-0">').text(hata));
                 });
         }
 
-        $alan.on('click', '.btn-saat', function () {
-            $alan.find('.btn-saat').removeClass('active');
-            $(this).addClass('active');
-            $vet.val($(this).data('vet')); $saat.val($(this).data('saat'));
-            $elleHekim.val(''); $elleSaat.val('');
-            $vet.valid && $vet.valid();
-            ozetiGoster($(this).data('ad'), $(this).data('saat'));
-        });
-
-        // Elle deneme: seçilen hekim/saat doğrudan gizli alanlara yazılır, kontrolü sunucu yapar.
-        $elleHekim.add($elleSaat).on('change', function () {
-            $alan.find('.btn-saat').removeClass('active');
-            $vet.val($elleHekim.val()); $saat.val($elleSaat.val());
-            ozetiGoster($elleHekim.val() ? $elleHekim.find('option:selected').text() : '', $elleSaat.val());
-        });
-
-        // Dolu gelen formda (düzenleme veya hata sonrası) önceki saat hâlâ boşsa listede seçili gösterilir.
-        function oncekiSecimiIsaretle() {
-            if (!oncekiVet || $vet.val() !== oncekiVet || $saat.val() !== oncekiSaat) return;
-            const $b = $alan.find('.btn-saat').filter(function () {
-                return $(this).attr('data-vet') === oncekiVet && $(this).attr('data-saat') === oncekiSaat;
+        function hekimleriGoster(gun) {
+            $hekimAlani.empty();
+            if (!hekimler.some(h => h.bosSayisi > 0)) {
+                $hekimAlani.html('<div class="alert alert-warning">' + gun +
+                    ' günü bu hizmet için boş saat yok. <button type="button" class="btn btn-sm btn-outline-dark ms-2" id="ertesiGun">Sonraki güne bak ›</button></div>');
+            }
+            const $liste = $('<div class="row row-cols-1 row-cols-sm-2 g-2">').appendTo($hekimAlani);
+            hekimler.forEach(function (h) {
+                const durum = !h.calisiyor ? gun + ' günü çalışmıyor' : h.bosSayisi ? h.bosSayisi + ' boş saat' : 'Boş saati yok';
+                $('<button type="button" class="btn btn-outline-success btn-hekim w-100 h-100 text-start">')
+                    .attr({ 'data-vet': h.veterinerId, 'aria-pressed': false })
+                    // Çalışan ama dolu hekim seçilebilir (dolu saatleri görünür); çalışmayan seçilemez.
+                    .prop('disabled', h.saatler.length === 0)
+                    .append($('<span class="d-block fw-semibold">').text(h.veterinerAdi),
+                            $('<span class="d-block small">').text(h.uzmanlik),
+                            $('<span class="d-block small opacity-75">').text(durum))
+                    .appendTo($('<div class="col">').appendTo($liste));
             });
-            if ($b.length) { $b.trigger('click'); $('#elleDene').removeAttr('open'); }
+
+            // Hizmet veya gün değişince, hâlâ uygunsa seçili hekim korunur.
+            const secili = hekimler.find(h => String(h.veterinerId) === $vet.val() && h.saatler.length > 0);
+            if (secili) hekimSec(secili); else $vet.val('');
+            if (oncekiSaat && secili) $saatAlani.find('[data-saat="' + oncekiSaat + '"]').trigger('click');
+            oncekiSaat = '';
         }
+
+        function hekimSec(h) {
+            saatiTemizle();
+            $vet.val(h.veterinerId).valid();
+            $hekimAlani.find('.btn-hekim').each(function () {
+                const bu = $(this).attr('data-vet') === String(h.veterinerId);
+                $(this).toggleClass('active', bu).attr('aria-pressed', bu);
+            });
+            $saatAlani.empty();
+            h.saatler.forEach(function (s) {
+                $('<button type="button" class="btn btn-sm btn-saat">').text(s.saat).attr('data-saat', s.saat)
+                    .addClass(s.doluNedeni ? 'saat-dolu' : 'btn-outline-success')
+                    .attr(s.doluNedeni ? { 'data-neden': s.doluNedeni, title: s.doluNedeni, 'aria-disabled': true } : {})
+                    .appendTo($saatAlani);
+            });
+            $saatBolumu.removeClass('d-none');
+        }
+
+        $hekimAlani.on('click', '.btn-hekim', function () {
+            hekimSec(hekimler.find(h => String(h.veterinerId) === $(this).attr('data-vet')));
+        });
+
+        $saatAlani.on('click', '.btn-saat', function () {
+            saatiTemizle();
+            const s = $(this).attr('data-saat'), neden = $(this).attr('data-neden');
+            if (neden) {
+                $doluUyari.removeClass('d-none').text(s + ' seçilemez. ' + neden);
+                return;
+            }
+            $(this).addClass('active');
+            $saat.val(s).valid();
+
+            // İşlem süresince kapanacak saatler seçilenle birlikte işaretlenir.
+            const bas = dakika(s), bit = bas + sureDakika;
+            $saatAlani.find('.btn-saat').each(function () {
+                const d = dakika($(this).attr('data-saat'));
+                $(this).toggleClass('islem-suresi', d > bas && d < bit);
+            });
+
+            const tarih = new Date($tarih.val() + 'T00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+            const hekim = $hekimAlani.find('.btn-hekim.active .fw-semibold').text();
+            $ozet.removeClass('d-none').empty().append($('<strong>').text('Seçiminiz: '),
+                document.createTextNode(tarih + ' ' + s + '-' + saatMetni(bit) + ' · ' + hekim + ' · ' + $hizmet.find('option:selected').text()));
+        });
 
         function gunKaydir(fark) {
             const d = new Date(($tarih.val() || '@bugun.ToString("yyyy-MM-dd")') + 'T00:00');
@@ -101,16 +125,9 @@
         }
         $('#oncekiGun').on('click', () => gunKaydir(-1));
         $('#sonrakiGun').on('click', () => gunKaydir(1));
-        $alan.on('click', '#ertesiGun', () => gunKaydir(1));
+        $hekimAlani.on('click', '#ertesiGun', () => gunKaydir(1));
 
-        $hizmet.add($tarih).on('change', saatleriYukle);
-
-        // Sayfa (ör. hata sonrası) dolu gelirse: saatleri yükle, önceki seçimi elle alanlarına koy.
-        const oncekiVet = '@Model.VeterinerId', oncekiSaat = '@Model.Saat?.ToString("HH:mm")';
-        saatleriYukle();
-        if (oncekiVet && oncekiSaat) {
-            $('#elleDene').attr('open', true);
-            $elleHekim.val(oncekiVet); $elleSaat.val(oncekiSaat).trigger('change');
-        }
+        $hizmet.add($tarih).on('change', hekimleriYukle);
+        hekimleriYukle();
     });
 </script>

@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace VeterinerKlinik.ViewModels;
 
 /// <summary>
-/// Randevu alma formu. Kullanıcı önce hayvan, hizmet ve tarih seçer; boş saatler AJAX ile
-/// gelir ve bir saate tıklanınca VeterinerId + BaslangicZamani gizli alanlara yazılır.
-/// İsterse listede olmayan bir saati elle de deneyebilir; sunucu neden uygun olmadığını söyler.
+/// Randevu alma formu. Kullanıcı önce hayvan, hizmet ve tarih, sonra hekim seçer; hekimin saatleri
+/// AJAX ile gelir ve seçimler VeterinerId + Saat gizli alanlarına yazılır. Dolu saatler kapalı görünür;
+/// son kontrolü her durumda sunucu yapar.
 /// </summary>
 public class RandevuFormModeli
 {
@@ -24,11 +24,11 @@ public class RandevuFormModeli
     [Display(Name = "Tarih")]
     public DateOnly? Tarih { get; set; }
 
-    [Required(ErrorMessage = "Listeden bir hekim ve saat seçiniz.")]
+    [Required(ErrorMessage = "Hekim seçiniz.")]
     [Display(Name = "Hekim")]
     public int? VeterinerId { get; set; }
 
-    [Required(ErrorMessage = "Listeden bir hekim ve saat seçiniz.")]
+    [Required(ErrorMessage = "Saat seçiniz.")]
     [Display(Name = "Saat")]
     public TimeOnly? Saat { get; set; }
 
@@ -41,10 +41,7 @@ public class RandevuFormModeli
 
     [ValidateNever] public List<SelectListItem> Hayvanlar { get; set; } = [];
     [ValidateNever] public List<HizmetSecenegi> Hizmetler { get; set; } = [];
-    [ValidateNever] public List<HekimSecenegi> Hekimler { get; set; } = [];
 }
 
 public record HizmetSecenegi(int Id, string Ad, int SureDakika, decimal Ucret);
 
-/// <summary>Elle saat denemesi için hekim listesi; HizmetIdleri ile seçilen hizmete göre süzülür.</summary>
-public record HekimSecenegi(int Id, string Ad, IReadOnlyList<int> HizmetIdleri);

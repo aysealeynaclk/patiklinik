@@ -167,16 +167,16 @@ public class RandevularController(
     }
 
     /// <summary>
-    /// AJAX: seçilen hizmet ve gün için hekim bazında boş saatler.
+    /// AJAX: seçilen hizmeti veren hekimler ve o günkü saatleri (dolu olanlar nedeniyle birlikte).
     /// GET /Randevular/UygunSaatler?hizmetId=1&amp;tarih=2026-12-09
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih, int? veterinerId, int? duzenlenenId)
+    public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih, int? duzenlenenId)
     {
         // Düzenlenen randevunun kendi saati boş sayılır; ama yalnızca kullanıcının görebildiği randevu için.
         if (duzenlenenId is { } d && await randevular.GetirAsync(Ben, d) is null) duzenlenenId = null;
 
-        var sonuc = await randevular.UygunSaatleriGetirAsync(hizmetId, tarih, veterinerId, duzenlenenId);
+        var sonuc = await randevular.HekimGunleriniGetirAsync(hizmetId, tarih, haricRandevuId: duzenlenenId);
         if (!sonuc.Basarili)
             return sonuc.HataTuru == HataTuru.Bulunamadi
                 ? NotFound(new { hata = sonuc.Hata })
@@ -186,11 +186,15 @@ public class RandevularController(
         {
             tarih = tarih.ToString("yyyy-MM-dd"),
             gun = RandevuServisi.GunAdi(tarih.DayOfWeek),
+            sureDakika = await db.Hizmetler.Where(h => h.Id == hizmetId).Select(h => h.SureDakika).FirstAsync(),
             hekimler = sonuc.Veri!.Select(h => new
             {
                 veterinerId = h.VeterinerId,
                 veterinerAdi = h.VeterinerAdi,
-                saatler = h.BosSaatler.Select(s => s.ToString("HH:mm"))
+                uzmanlik = string.Join(", ", h.Uzmanliklar),
+                calisiyor = h.Calisiyor,
+                bosSayisi = h.Saatler.Count(s => s.DoluNedeni is null),
+                saatler = h.Saatler.Select(s => new { saat = s.Baslangic.ToString("HH:mm"), doluNedeni = s.DoluNedeni })
             })
         });
     }
@@ -271,12 +275,6 @@ public class RandevularController(
 
         form.Hizmetler = await db.Hizmetler.Where(h => h.Aktif).OrderBy(h => h.Ad)
             .Select(h => new HizmetSecenegi(h.Id, h.Ad, h.SureDakika, h.Ucret))
-            .ToListAsync();
-
-        form.Hekimler = await db.Veterinerler.Where(v => v.Aktif)
-            .OrderBy(v => v.Kullanici!.Ad)
-            .Select(v => new HekimSecenegi(v.Id, v.Unvan + " " + v.Kullanici!.Ad + " " + v.Kullanici.Soyad,
-                v.Hizmetler.Select(h => h.Id).ToList()))
             .ToListAsync();
     }
 }

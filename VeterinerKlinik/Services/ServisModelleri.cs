@@ -9,6 +9,16 @@ namespace VeterinerKlinik.Services;
 /// <summary>Bir hekimin belirli bir gün için boş başlangıç saatleri.</summary>
 public record UygunHekim(int VeterinerId, string VeterinerAdi, IReadOnlyList<DateTime> BosSaatler);
 
+/// <summary>
+/// Bir hekimin belirli bir gündeki bütün başlangıç saatleri; dolu olanlar nedeniyle birlikte gelir.
+/// Hekim o gün çalışmıyorsa Calisiyor=false ve Saatler boştur.
+/// </summary>
+public record HekimGunu(
+    int VeterinerId, string VeterinerAdi, IReadOnlyList<string> Uzmanliklar, bool Calisiyor, IReadOnlyList<SaatDurumu> Saatler);
+
+/// <summary>Tek bir başlangıç saati. DoluNedeni null ise saat boştur.</summary>
+public record SaatDurumu(DateTime Baslangic, string? DoluNedeni);
+
 public record RandevuOlusturIstegi(
     int EvcilHayvanId,
     int HizmetId,

@@ -97,6 +97,34 @@ public class RandevuServisiTestleri : IDisposable
     }
 
     [Fact]
+    public async Task Dolu_saatler_islem_suresince_kapali_ve_nedeniyle_listelenir()
+    {
+        await RandevuAl(o.Ayse, o.PamukId, Kisirlastirma, o.ElifId, Saatte(10)); // 10:00-12:00 dolu
+
+        var gunler = (await o.Randevular.HekimGunleriniGetirAsync(GenelMuayene, Pazartesi)).Veri!;
+        var elif = gunler.Single(h => h.VeterinerId == o.ElifId).Saatler.ToDictionary(s => s.Baslangic, s => s.DoluNedeni);
+
+        Assert.Null(elif[Saatte(9, 30)]);
+        Assert.Contains("yetişmez", elif[Saatte(9, 45)]);         // 30 dk'lık muayene 10:00'dan önce bitmez
+        Assert.Contains("10:00-12:00", elif[Saatte(10)]);
+        Assert.Contains("10:00-12:00", elif[Saatte(11, 45)]);     // işlem bitene kadar kapalı
+        Assert.Null(elif[Saatte(12)]);
+        // Kapanma yalnızca o hekim içindir.
+        Assert.All(gunler.Single(h => h.VeterinerId == o.MertId).Saatler, s => Assert.Null(s.DoluNedeni));
+    }
+
+    [Fact]
+    public async Task Calismayan_hekim_listede_calismiyor_olarak_gelir()
+    {
+        var sali = Pazartesi.AddDays(1);
+        var gunler = (await o.Randevular.HekimGunleriniGetirAsync(GenelMuayene, sali)).Veri!;
+
+        Assert.Equal(2, gunler.Count);
+        Assert.All(gunler, h => { Assert.False(h.Calisiyor); Assert.Empty(h.Saatler); });
+        Assert.Empty((await o.Randevular.UygunSaatleriGetirAsync(GenelMuayene, sali)).Veri!); // API/MCP listesi boş
+    }
+
+    [Fact]
     public async Task Reddedilen_randevu_saati_bosaltir()
     {
         var r = (await RandevuAl(o.Ayse, o.PamukId, GenelMuayene, o.ElifId, Saatte(10))).Veri!;
