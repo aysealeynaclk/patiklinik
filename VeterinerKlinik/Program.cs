@@ -55,6 +55,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<KlinikSaati>();
 builder.Services.AddScoped<RandevuServisi>();
 builder.Services.AddScoped<EvcilHayvanServisi>();
+builder.Services.AddScoped<SohbetServisi>();
 builder.Services.AddSingleton<FotografServisi>();
 
 // --- MCP sunucusu: yapay zekâ asistanları aynı servisleri araç olarak kullanır ---

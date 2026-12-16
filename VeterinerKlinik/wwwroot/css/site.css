@@ -96,3 +96,28 @@ body {
 }
 .hayvan-kart { transition: box-shadow .15s ease-in-out; }
 .hayvan-kart:hover { box-shadow: 0 .5rem 1rem rgba(0,0,0,.12) !important; }
+
+/* Randevu formu: dolu saat ve seçilen işlemin süresi */
+.saat-dolu, .saat-dolu:hover {
+  background-color: #e9ecef; border-color: #ced4da; color: #6c757d;
+  text-decoration: line-through; cursor: not-allowed;
+}
+.btn-saat.islem-suresi { background-color: #d1e7dd; border-color: #198754; color: #0a3622; }
+
+/* Sağ alt köşedeki sohbet asistanı */
+#sohbetDugme { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; border-radius: 2rem; padding: .6rem 1.1rem; }
+#sohbetPenceresi {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1035;
+  width: 380px; height: min(560px, calc(100vh - 2.5rem)); overflow: hidden;
+}
+#sohbetMesajlari { position: relative; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; background: #f7faf9; }
+.sohbet-mesaj { flex-shrink: 0; max-width: 88%; padding: .5rem .75rem; border-radius: .9rem; font-size: .925rem; white-space: pre-line; overflow-wrap: anywhere; }
+.sohbet-asistan { align-self: flex-start; background: #fff; border: 1px solid #d6ebe6; }
+.sohbet-ben { align-self: flex-end; background: var(--klinik-ana); color: #fff; }
+.sohbet-oneriler { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sohbet-oneriler .btn { border-radius: 1rem; text-align: start; }
+/* Sayfa sonundaki yazılar sabit düğmenin altında kalmasın. */
+footer.border-top { padding-bottom: 4.5rem !important; }
+@media (max-width: 575.98px) {
+  #sohbetPenceresi { inset: 0; width: 100%; height: 100%; border-radius: 0; }
+}

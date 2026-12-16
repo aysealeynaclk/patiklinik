@@ -83,12 +83,20 @@
     <footer class="border-top py-3 text-muted small bg-white">
         <div class="container d-flex justify-content-between flex-wrap gap-2">
             <span>&copy; 2026 PatiKlinik · Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
-            <span>SAÜ Web Programlama Projesi</span>
+            <span>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="text-muted me-2" asp-area="" asp-controller="McpAnahtari" asp-action="Index">MCP Erişimi</a>
+                }
+                SAÜ Web Programlama Projesi
+            </span>
         </div>
     </footer>
+    <partial name="_Sohbet" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/sohbet.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

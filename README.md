@@ -2,7 +2,7 @@
 
 - **Öğrenci Numarası:** B231210303
 - **Adı Soyadı:** Ayşe Aleyna Çelik
-- **Ders Grubu:** _(eklenecek)_
+- **Ders Grubu:** 1. Öğretim B Grubu
 - **GitHub:** https://github.com/aysealeynaclk/patiklinik
 
 ## Proje Hakkında
@@ -16,6 +16,7 @@ ASP.NET Core MVC (.NET 10) ile geliştirilen bu uygulama bir veteriner kliniğin
 - Hayvan sahipleri ve evcil hayvanları, aşı kayıtları, muayene notları
 - Çakışma kontrollü randevu sistemi ve onay mekanizması (Bekliyor / Onaylandı / Reddedildi)
 - LINQ ile filtreleme yapan, DTO döndüren REST API
+- Sağ alt köşede, kullanıcının kendi kayıtlarından cevap veren kural tabanlı sohbet asistanı
 - Yapay zekâ asistanlarının çağırabileceği araçlar sunan bir MCP (Model Context Protocol) sunucusu
 
 ## Kullanılan Teknolojiler
@@ -56,11 +57,12 @@ Ardından tarayıcıda `http://localhost:5080` adresine gidin.
 |---|---|
 | **Ana sayfa** ![Ana sayfa](docs/ekran/01-ana-sayfa.png) | **Üye ol: istemci tarafı doğrulama** ![Üye ol](docs/ekran/02-uye-ol.png) |
 | **Üye: Hayvanlarım** ![Hayvanlarım](docs/ekran/03-hayvanlarim.png) | **Üye: Hayvan detayı ve aşı kartı** (60 gün içindeki dozlar vurgulanır) ![Aşı kartı](docs/ekran/04-hayvan-detay-asi-takvimi.png) |
-| **Üye: Randevu al** (boş saatler AJAX ile hekim bazında gelir) ![Randevu al](docs/ekran/05-randevu-al.png) | **Üye: Randevularım** ![Randevularım](docs/ekran/06-randevularim.png) |
+| **Üye: Randevu al** (önce hekim, sonra saat seçilir; dolu saatler kapalı görünür) ![Randevu al](docs/ekran/05-randevu-al.png) | **Üye: Randevularım** ![Randevularım](docs/ekran/06-randevularim.png) |
 | **Üye: Randevu düzenleme** (mevcut saat seçili gelir) ![Randevu düzenle](docs/ekran/13-randevu-duzenle.png) | **Admin: Randevu silme onayı** ![Randevu sil](docs/ekran/14-randevu-sil.png) |
 | **Veteriner: Hekim paneli** ![Hekim paneli](docs/ekran/08-hekim-paneli.png) | **Veteriner: Randevu onay / red** ![Randevu detayı](docs/ekran/09-randevu-detay-hekim.png) |
 | **Admin: Genel bakış** ![Admin paneli](docs/ekran/10-admin-paneli.png) | **Admin: Hizmet yönetimi (CRUD)** ![Hizmetler](docs/ekran/11-admin-hizmetler.png) |
 | **Admin: Veteriner yönetimi** ![Veterinerler](docs/ekran/12-admin-veterinerler.png) | **Yapay zekâ asistanı (MCP) erişim anahtarı** ![MCP anahtarı](docs/ekran/07-mcp-anahtari.png) |
+| **Üye: Sohbet asistanı** (her sayfada, sağ alt köşede) ![Sohbet asistanı](docs/ekran/15-sohbet-asistani.png) | |
 
 ### Veritabanı Modeli (ER Diyagramı)
 
@@ -162,7 +164,7 @@ erDiagram
 İş kuralları `VeterinerKlinik/Services` klasöründe tek bir yerde yazılmıştır. MVC sayfaları, REST API ve MCP araçları bu servisleri ortak kullanır:
 
 - **`RandevuServisi`**
-  - Uygun saatleri hesaplar. Hekim müsaitliği, klinik saatleri, mevcut randevular ve hizmet süresi hesaba katılır; boş saatler 15'er dakikalık aralıklarla önerilir.
+  - Uygun saatleri hesaplar. Hekim müsaitliği, klinik saatleri, mevcut randevular ve hizmet süresi hesaba katılır; saatler 15'er dakikalık aralıklarla listelenir. Randevu formunda önce hekim seçilir; dolu saatler işlem süresi boyunca kapalı görünür ve tıklanınca nedeni yazılır.
   - Çakışma kontrolü yapar ve çakışma varsa nedenini açıklar.
   - Randevuyu "Bekliyor" durumunda oluşturur.
   - Bekleyen randevuyu düzenler (sahibi veya Admin). Oluşturmadaki bütün kontroller yeniden çalışır; randevu kendisiyle çakışıyor sayılmaz.
@@ -172,9 +174,13 @@ erDiagram
   - Hayvan ve aşı kayıtlarının CRUD işlemlerini yapar.
   - Aşı takvimini çıkarır: geçmiş, yaklaşan (60 gün içinde) ve gecikmiş dozlar.
   - Hayvanı adıyla arayabilir (MCP aracı için).
+- **`SohbetServisi`**
+  - Sağ alt köşedeki sohbet penceresinin cevaplarını üretir. Kural tabanlıdır: sorudaki anahtar kelimelerden konuyu, hayvanı, hizmeti ve tarihi bulur. Dil modeli veya dış servis kullanmaz; API anahtarı gerektirmez.
+  - Hayvanlar, aşılar, randevular, hizmetler, hekimler, klinik bilgileri ve boş saatlerle ilgili soruları yukarıdaki servislerle cevaplar.
+  - Veri yazmaz; randevu isteğinde seçimleri doldurulmuş forma yönlendirir. Ziyaretçiden kişisel sorularda giriş ister.
 - **Yetkilendirme:** `GorunurRandevular` ve `GorunurHayvanlar` sorguları kimin neyi görebileceğini belirler. Admin her şeyi görür, veteriner yalnızca kendi randevularını, üye yalnızca kendi hayvanlarını görür. Yetkisiz bir id istendiğinde "bulunamadı" döner.
 
-Bu kurallar `tests/VeterinerKlinik.Tests` içindeki 23 birim testiyle doğrulanır. Testler bellekte çalışan SQLite ve sabitlenmiş bir saat kullanır:
+Bu kurallar `tests/VeterinerKlinik.Tests` içindeki 44 birim testiyle doğrulanır. Testler bellekte çalışan SQLite ve sabitlenmiş bir saat kullanır:
 
 ```bash
 dotnet test tests/VeterinerKlinik.Tests
@@ -298,7 +304,7 @@ Uygulama, [Model Context Protocol](https://modelcontextprotocol.io) sunucusu da 
 |---|---|
 | Adres | `POST http://localhost:5080/mcp` (Streamable HTTP, durumsuz) |
 | Kimlik doğrulama | `Authorization: Bearer pk_...` kişisel erişim anahtarı |
-| Anahtar alma | Giriş yaptıktan sonra menüdeki **🤖 Asistan** sayfası (`/McpAnahtari`) |
+| Anahtar alma | Giriş yaptıktan sonra sayfanın altındaki **MCP Erişimi** bağlantısı (`/McpAnahtari`) |
 
 **Güvenlik**
 - Anahtar kullanıcıya **yalnızca oluşturulduğu anda bir kez** gösterilir. Veritabanında açık metin olarak değil, **SHA-256 özeti** olarak (Identity'nin `AspNetUserTokens` tablosunda) saklanır.

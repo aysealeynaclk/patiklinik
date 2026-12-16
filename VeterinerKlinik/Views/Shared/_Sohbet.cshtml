@@ -1,0 +1,18 @@
+@using VeterinerKlinik.Services
+@* Her sayfanın sağ alt köşesindeki sohbet asistanı. Davranışı wwwroot/js/sohbet.js, cevapları SohbetServisi üretir. *@
+<button type="button" id="sohbetDugme" class="btn btn-klinik shadow" data-sohbet-ac aria-controls="sohbetPenceresi" aria-expanded="false">
+    🤖 Asistana sor
+</button>
+<section id="sohbetPenceresi" class="card shadow-lg d-none" role="dialog" aria-labelledby="sohbetBaslik"
+         data-adres="@Url.Action("Sor", "Asistan", new { area = "" })" data-kullanici="@(User.Identity?.Name ?? "")">
+    <div class="card-header bg-klinik text-white d-flex justify-content-between align-items-center">
+        <h2 id="sohbetBaslik" class="h6 mb-0">🤖 PatiKlinik Asistanı</h2>
+        <button type="button" class="btn-close btn-close-white" id="sohbetKapat" aria-label="Sohbeti kapat"></button>
+    </div>
+    <div id="sohbetMesajlari" class="card-body" aria-live="polite"></div>
+    <form id="sohbetFormu" class="card-footer bg-white d-flex gap-2" autocomplete="off">
+        @Html.AntiForgeryToken()
+        <input id="sohbetSoru" class="form-control" maxlength="@SohbetServisi.EnUzunSoru" placeholder="Sorunuzu yazın…" aria-label="Sorunuz" />
+        <button type="submit" class="btn btn-klinik">Gönder</button>
+    </form>
+</section>

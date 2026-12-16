@@ -94,7 +94,7 @@ public class McpAnahtariDogrulayici(
         return Response.WriteAsJsonAsync(new
         {
             hata = "MCP erişim anahtarı gerekli veya geçersiz.",
-            cozum = "Sitede Hesabım > MCP Anahtarı sayfasından anahtar oluşturup 'Authorization: Bearer <anahtar>' başlığıyla gönderin."
+            cozum = "Sitede sayfanın altındaki 'MCP Erişimi' bağlantısından anahtar oluşturup 'Authorization: Bearer <anahtar>' başlığıyla gönderin."
         });
     }
 }
