@@ -115,7 +115,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         b.Entity<Hizmet>().HasData(
             new Hizmet { Id = 1, Ad = "Genel Muayene", SureDakika = 30, Ucret = 750, Aciklama = "Genel sağlık kontrolü ve fiziki muayene." },
-            new Hizmet { Id = 2, Ad = "Aşı Uygulaması", SureDakika = 15, Ucret = 500, Aciklama = "Karma, kuduz, iç-dış parazit vb. aşı uygulamaları." },
+            new Hizmet { Id = 2, Ad = "Aşı Uygulaması", SureDakika = 15, Ucret = 500, Aciklama = "Karma, kuduz ve diğer koruyucu aşılar; iç-dış parazit uygulaması." },
             new Hizmet { Id = 3, Ad = "Kısırlaştırma", SureDakika = 120, Ucret = 6000, Aciklama = "Genel anestezi altında kısırlaştırma operasyonu." },
             new Hizmet { Id = 4, Ad = "Diş Taşı Temizliği", SureDakika = 60, Ucret = 2500, Aciklama = "Ultrasonik diş taşı temizliği ve ağız bakımı." },
             new Hizmet { Id = 5, Ad = "Tıraş ve Bakım", SureDakika = 45, Ucret = 900, Aciklama = "Tüy kesimi, banyo, tırnak ve kulak bakımı." },

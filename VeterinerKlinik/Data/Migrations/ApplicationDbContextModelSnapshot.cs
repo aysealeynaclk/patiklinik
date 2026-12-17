@@ -15,7 +15,7 @@ namespace VeterinerKlinik.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("HizmetVeteriner", b =>
                 {
@@ -366,7 +366,7 @@ namespace VeterinerKlinik.Data.Migrations
                         new
                         {
                             Id = 2,
-                            Aciklama = "Karma, kuduz, iç-dış parazit vb. aşı uygulamaları.",
+                            Aciklama = "Karma, kuduz ve diğer koruyucu aşılar; iç-dış parazit uygulaması.",
                             Ad = "Aşı Uygulaması",
                             Aktif = true,
                             SureDakika = 15,
